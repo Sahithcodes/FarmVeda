@@ -98,6 +98,7 @@ export interface Field {
   growthStage?: string;
   latitude?: number;
   longitude?: number;
+  flowRateLph?: number; // measured flow rate in litres per hour
 }
 
 export interface Sensor {

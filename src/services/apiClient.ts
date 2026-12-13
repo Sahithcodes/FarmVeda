@@ -122,6 +122,13 @@ export const apiClient = {
       growth_stage?: string;
       reasons: string[];
       model_version: string | null;
+      // Phase 4: Water depth, volume, pump runtime, available-water bar
+      water_depth_mm: number | null;
+      water_volume_liters: number | null;
+      pump_runtime_minutes: number | null;
+      wilting_point: number;
+      field_capacity: number;
+      available_water_pct: number | null;
     }>(`/farms/${farmId}/fields/${fieldId}/irrigation-recommendation`, {}, signal);
   },
   async getFarmIrrigationRecommendations(farmId: string, signal?: AbortSignal) {
@@ -274,6 +281,32 @@ export const apiClient = {
       signal
     );
   },
+
+  async createField(farmId: string, data: {
+    field_name: string;
+    crop_type: string;
+    soil_type: string;
+    area: number;
+    area_unit?: string;
+    planting_date?: Date | string | null;
+    irrigation_type?: string;
+    flow_rate_lph?: number | null;
+  }, signal?: AbortSignal) {
+    return this.request<{
+      id: string;
+      farm_id: string;
+      field_name: string;
+      crop_type: string;
+      soil_type: string;
+      area: number;
+      area_unit: string;
+      planting_date: string | null;
+      growth_stage: string | null;
+      flow_rate_lph: number | null;
+      irrigation_type: string;
+      created_at: string;
+    }>(`/farms/${encodeURIComponent(farmId)}/fields`, { method: "POST", body: JSON.stringify(data) }, signal);
+  },
   async listIrrigationSchedules(farmId: string, fieldId: string, signal?: AbortSignal) {
     return this.request<Array<{
       id: string;
@@ -283,6 +316,24 @@ export const apiClient = {
       duration_minutes: number;
       status: string;
     }>>(`/farms/${farmId}/fields/${fieldId}/irrigation-schedules`, {}, signal);
+  },
+
+  // --- Suggested Irrigation Method (rule-based) ---
+  async suggestIrrigationMethod(data: {
+    crop_type: string;
+    growth_stage?: string | null;
+    soil_type: string;
+    area_acres?: number | null;
+    water_availability?: string | null;
+    terrain?: string | null;
+  }, signal?: AbortSignal) {
+    return this.request<{
+      suggested_method: string;
+      confidence: string;
+      reasons: string[];
+      limitations: string[];
+      rule_based: boolean;
+    }>("/irrigation/suggest-method", { method: "POST", body: JSON.stringify(data) }, signal);
   },
   async getIrrigationHistory(fieldId: string, signal?: AbortSignal) {
     return this.request<Array<{

@@ -105,6 +105,13 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
     current_moisture: number | null; safety_override: boolean; fallback_method: string | null;
     growth_stage?: string;
     reasons: string[]; model_version: string | null;
+    // Phase 4: Water depth, volume, pump runtime, available-water bar
+    water_depth_mm: number | null;
+    water_volume_liters: number | null;
+    pump_runtime_minutes: number | null;
+    wilting_point: number;
+    field_capacity: number;
+    available_water_pct: number | null;
   } | null>(null);
   const [schedule, setSchedule] = useState<{
     status: string; reason: string; recommendation_source: string | null;
@@ -451,7 +458,66 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                   </p>
                 </div>
               )}
+              {/* Water depth, volume, pump runtime */}
+              {fieldDetail?.water_depth_mm != null && fieldDetail.water_depth_mm > 0 && (
+                <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Water Depth</p>
+                  <p className="text-2xl font-black text-[#64D995] mt-1">{fieldDetail.water_depth_mm} mm</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Depth to reach field capacity.</p>
+                </div>
+              )}
+              {fieldDetail?.water_volume_liters != null && fieldDetail.water_volume_liters > 0 && (
+                <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Water Volume</p>
+                  <p className="text-2xl font-black text-[#64D995] mt-1">{fieldDetail.water_volume_liters.toFixed(0)} L</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Volume = depth × area in m².</p>
+                </div>
+              )}
+              {fieldDetail?.pump_runtime_minutes != null && fieldDetail.pump_runtime_minutes > 0 && (
+                <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Pump Runtime</p>
+                  <p className="text-2xl font-black text-[#64D995] mt-1">{Math.round(fieldDetail.pump_runtime_minutes)} min</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Volume ÷ flow rate (L/h ÷ 60).</p>
+                </div>
+              )}
             </div>
+
+            {/* Available-water bar */}
+            {fieldDetail?.current_moisture != null && fieldDetail.field_capacity != null && fieldDetail.wilting_point != null && (
+              <div className="mt-6 border border-[#244D3F] rounded-3xl bg-[#10251F] p-5">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="text-xs font-bold text-[#F4F8F5] flex items-center gap-2">
+                    <Droplets className="w-4 h-4 text-[#64D995]" />
+                    Available-Water Bar
+                  </h4>
+                  <span className="text-[10px] text-[#A9BDB1] font-medium">
+                    {fieldDetail.available_water_pct != null ? `${fieldDetail.available_water_pct.toFixed(0)}% available` : '—'}
+                  </span>
+                </div>
+                <div className="w-full bg-[#17332A] rounded-full h-3 border border-[#244D3F] mb-2 overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-500"
+                    style={{
+                      width: `${Math.max(0, Math.min(100, fieldDetail.available_water_pct ?? 0))}%`,
+                      background:
+                        (fieldDetail.available_water_pct ?? 0) < 30
+                          ? 'linear-gradient(90deg, #E45B5B, #F4B740)'
+                          : (fieldDetail.available_water_pct ?? 0) < 70
+                          ? 'linear-gradient(90deg, #F4B740, #64D995)'
+                          : 'linear-gradient(90deg, #64D995, #2E8B57)',
+                    }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] text-[#A9BDB1] mb-3">
+                  <span>Wilting Point: {fieldDetail.wilting_point}%</span>
+                  <span>Current: {fieldDetail.current_moisture.toFixed(1)}%</span>
+                  <span>Field Capacity: {fieldDetail.field_capacity}%</span>
+                </div>
+                <p className="text-[10px] text-[#A9BDB1]/70 leading-relaxed">
+                  Available water = (current − wilting point) ÷ (field capacity − wilting point) × 100. Below 30% indicates irrigation is needed.
+                </p>
+              </div>
+            )}
 
             {/* Main decision card */}
             <div className={`rounded-3xl p-6 mb-6 border shadow-xl bg-[#10251F] border-[#244D3F] ${decision === 'irrigate_now' ? 'border-[#E45B5B]/40' : decision === 'delay_irrigation' ? 'border-[#F4B740]/40' : 'border-[#64D995]/20'}`}>

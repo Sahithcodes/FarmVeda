@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { Field, CropType, SoilType, Sensor } from '../../types';
-import { X, Layers, Calendar, Radio } from 'lucide-react';
+import { X, Layers, Calendar, Radio, Droplets } from 'lucide-react';
 
 interface FieldModalProps {
   field?: Field | null;
@@ -29,6 +29,7 @@ export const FieldModal: React.FC<FieldModalProps> = ({
   );
   const [sensorId, setSensorId] = useState<string>(field?.sensorId || '');
 const [growthStage, setGrowthStage] = useState<string>(field?.growthStage || 'planting');
+const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateLph || '');
 
   const crops: { id: CropType; key: any; emoji: string }[] = [
     { id: 'Rice', key: 'cropRice', emoji: '🌾' },
@@ -74,6 +75,7 @@ const [growthStage, setGrowthStage] = useState<string>(field?.growthStage || 'pl
       sowingDate,
       sensorId: sensorId || undefined,
       growthStage,
+      flowRateLph: flowRateLph !== '' ? Number(flowRateLph) : undefined,
     };
 
     onSave(updated);
@@ -227,6 +229,26 @@ const [growthStage, setGrowthStage] = useState<string>(field?.growthStage || 'pl
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Measured Flow Rate */}
+          <div>
+            <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
+              Measured Flow Rate (L/h)
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={flowRateLph}
+                onChange={(e) => setFlowRateLph(e.target.value)}
+                placeholder="e.g. 2000"
+                className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
+              />
+              <Droplets className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+            <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Used to calculate pump runtime for irrigation scheduling.</p>
           </div>
 
           {/* Link Sensor */}

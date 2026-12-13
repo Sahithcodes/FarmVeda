@@ -304,6 +304,7 @@ class FieldIn(BaseModel):
     area_unit: str = PydField(default="Acres", min_length=1, max_length=24)
     planting_date: Optional[date] = None
     irrigation_type: str = PydField(default="Manual Irrigation", max_length=80)
+    flow_rate_lph: Optional[float] = PydField(default=None, ge=0, description="Measured flow rate in litres per hour")
 class SensorIn(BaseModel):
     sensor_code: str = PydField(min_length=1, max_length=100); farm_id: str; field_id: str
     sensor_name: str = PydField(default="Sensor", max_length=120)
@@ -439,6 +440,133 @@ class FieldThresholdOut(ORM):
     updated_at: datetime
 
 
+# --- Suggested Irrigation Method ---
+
+class IrrigationMethodSuggestionIn(BaseModel):
+    crop_type: str = PydField(min_length=1, max_length=80)
+    growth_stage: Optional[str] = PydField(default=None, max_length=40)
+    soil_type: str = PydField(min_length=1, max_length=80)
+    area_acres: Optional[float] = PydField(default=None, gt=0)
+    water_availability: Optional[str] = PydField(default="adequate", pattern="^(scarce|adequate|abundant)$")
+    terrain: Optional[str] = PydField(default="flat", pattern="^(flat|undulating|hilly)$")
+
+
+class IrrigationMethodSuggestionOut(BaseModel):
+    suggested_method: str
+    confidence: str  # high | medium | low
+    reasons: list[str]
+    limitations: list[str]
+    rule_based: bool = True
+
+
+def _suggest_irrigation_method(crop_type: str, growth_stage: Optional[str], soil_type: str, area_acres: Optional[float], water_availability: str, terrain: str) -> IrrigationMethodSuggestionOut:
+    crop = crop_type.strip().lower()
+    soil = soil_type.strip().lower()
+    stage = (growth_stage or "").strip().lower()
+    area = area_acres or 0.0
+
+    reasons: list[str] = []
+    limitations: list[str] = []
+    method = "Drip Irrigation"
+    confidence = "medium"
+
+    # --- Crop-based logic ---
+    rice_crops = {"rice", "paddy"}
+    if crop in rice_crops:
+        if water_availability == "abundant" and terrain == "flat" and soil in {"clay", "black soil", "silt"}:
+            method = "Flood Irrigation"
+            confidence = "high"
+            reasons.append("Rice/paddy thrives under flooded conditions on flat, clay-rich terrain with abundant water.")
+            limitations.append("High water consumption; not suitable for water-scarce regions.")
+            limitations.append("Requires levelled fields and bunds to retain water.")
+        else:
+            method = "Drip Irrigation"
+            confidence = "high"
+            reasons.append("Drip delivers water directly to the root zone, ideal for rice when water is limited or fields are not levelled.")
+            limitations.append("Higher initial investment than flood; emitter clogging risk with sediment-rich water.")
+    elif crop in {"wheat", "maize", "groundnut"}:
+        if soil in {"sandy", "red soil"} or water_availability == "scarce":
+            method = "Drip Irrigation"
+            confidence = "high"
+            reasons.append(f"{crop_type} benefits from precise, frequent watering on sandy/free-draining soils.")
+            limitations.append("Drip laterals need careful placement for uniform coverage across the field.")
+        else:
+            method = "Sprinkler Irrigation"
+            confidence = "medium"
+            reasons.append(f"Sprinkler provides even coverage for {crop_type} on loamy or clay soils with adequate water.")
+            limitations.append("Wind drift can reduce uniformity; evaporation losses higher than drip.")
+    elif crop in {"cotton", "tomato"}:
+        method = "Drip Irrigation"
+        confidence = "high"
+        reasons.append(f"{crop_type} is a high-value row crop where drip minimizes foliar disease and water waste.")
+        limitations.append("Requires filtration and pressure-compensating emitters for long runs.")
+    elif crop == "sugarcane":
+        if water_availability == "abundant" and terrain == "flat":
+            method = "Flood Irrigation"
+            confidence = "medium"
+            reasons.append("Sugarcane has high water demand; flood irrigation is economical on flat land with abundant water.")
+            limitations.append("Waterlogging risk; poor water-use efficiency compared to drip.")
+        else:
+            method = "Drip Irrigation"
+            confidence = "high"
+            reasons.append("Drip fertigation improves sugarcane yield and water-use efficiency.")
+            limitations.append("Higher capital cost; lateral lines must withstand machinery movement.")
+    else:
+        # Other / unknown crop
+        if area < 1.0:
+            method = "Manual Irrigation"
+            confidence = "medium"
+            reasons.append("Small plots are best served by manual watering with low cost and simplicity.")
+            limitations.append("Labour-intensive; inconsistent water application.")
+        elif soil == "sandy" or water_availability == "scarce":
+            method = "Drip Irrigation"
+            confidence = "medium"
+            reasons.append("Drip suits free-draining soils and water-scarce conditions.")
+            limitations.append("Requires technical setup and maintenance.")
+        else:
+            method = "Sprinkler Irrigation"
+            confidence = "low"
+            reasons.append("Sprinkler is a general-purpose choice for mixed crops on level terrain.")
+            limitations.append("Lower precision than drip; wind and evaporation losses apply.")
+
+    # --- Soil adjustments ---
+    if soil == "sandy" and method != "Drip Irrigation":
+        reasons.append("Sandy soil drains quickly — drip would reduce percolation losses, but current method is retained per crop choice.")
+        limitations.append("Sandy soil requires frequent, small irrigations regardless of method.")
+    if soil in {"clay", "black soil"} and method == "Drip Irrigation":
+        reasons.append("Clay/black soil retains moisture well; drip prevents waterlogging and runoff.")
+        limitations.append("Slow infiltration on clay may require very low emitter flow rates.")
+
+    # --- Stage adjustments ---
+    if stage in {"planting", "sowing", "emergence", "seedling"}:
+        reasons.append("Early growth stage needs gentle, frequent irrigation — drip or sprinkler preferred over flood.")
+    if stage in {"maturity", "harvest", "senescence"}:
+        reasons.append("Late stage reduces water demand — avoid over-irrigation to prevent quality loss.")
+
+    # --- Area adjustments ---
+    if area > 0:
+        if area < 1.0 and method in {"Flood Irrigation", "Sprinkler Irrigation"}:
+            reasons.append("Small area (<1 acre) — manual or drip is more economical than large-scale systems.")
+        elif area > 5.0 and method == "Drip Irrigation":
+            reasons.append("Large area (>5 acres) — drip has higher upfront cost but best long-term water efficiency.")
+
+    # --- Water availability override ---
+    if water_availability == "scarce" and method != "Drip Irrigation":
+        method = "Drip Irrigation"
+        confidence = "high"
+        reasons = ["Water scarcity makes drip irrigation the most water-efficient choice."] + reasons
+        limitations.append("Drip requires reliable filtration and power for pumps.")
+
+    return IrrigationMethodSuggestionOut(
+        suggested_method=method,
+        confidence=confidence,
+        reasons=reasons,
+        limitations=limitations,
+        rule_based=True,
+    )
+
+
+
 class NotificationOut(ORM):
     id: str
     user_id: str
@@ -563,6 +691,22 @@ DIST_DIR = Path(__file__).resolve().parents[2] / "dist"
 if DIST_DIR.exists():
     app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
     app.mount("/previews", StaticFiles(directory=DIST_DIR / "previews"), name="previews")
+    # Serve root-level static files
+    @app.get("/manifest.json", include_in_schema=False)
+    async def serve_manifest():
+        return FileResponse(DIST_DIR / "manifest.json")
+    @app.get("/sw.js", include_in_schema=False)
+    async def serve_sw():
+        return FileResponse(DIST_DIR / "sw.js")
+    @app.get("/farmveda-hero.png", include_in_schema=False)
+    async def serve_hero():
+        return FileResponse(DIST_DIR / "farmveda-hero.png")
+    @app.get("/icon-192.svg", include_in_schema=False)
+    async def serve_icon192():
+        return FileResponse(DIST_DIR / "icon-192.svg")
+    @app.get("/icon-512.svg", include_in_schema=False)
+    async def serve_icon512():
+        return FileResponse(DIST_DIR / "icon-512.svg")
 
 @app.get("/health")
 def health(): return {"status":"ok"}
@@ -1841,6 +1985,72 @@ def farm_irrigation_recommendations_alias(farm_id: str, db: Session = Depends(ge
     return farm_irrigation_recommendations(farm_id, db, user)
 
 
+# --- Soil moisture characteristics by soil type (volumetric %, typical) ---
+SOIL_MOISTURE_PROPS = {
+    "sandy": {"wilting_point": 10.0, "field_capacity": 25.0},
+    "clay": {"wilting_point": 20.0, "field_capacity": 45.0},
+    "loamy": {"wilting_point": 15.0, "field_capacity": 35.0},
+    "silt": {"wilting_point": 12.0, "field_capacity": 30.0},
+    "black soil": {"wilting_point": 18.0, "field_capacity": 40.0},
+    "red soil": {"wilting_point": 12.0, "field_capacity": 28.0},
+}
+
+ACRE_TO_M2 = 4046.86
+
+
+def _soil_props(soil_type: str) -> dict[str, float]:
+    return SOIL_MOISTURE_PROPS.get(soil_type.strip().lower(), {"wilting_point": 15.0, "field_capacity": 35.0})
+
+
+def _calculate_water_depth_and_volume(
+    current_moisture: Optional[float],
+    soil_type: str,
+    area_acres: Optional[float],
+    flow_rate_lph: Optional[float],
+) -> dict[str, Any]:
+    """Calculate water depth (mm), volume (L), and pump runtime (min)."""
+    props = _soil_props(soil_type)
+    wilting_point = props["wilting_point"]
+    field_capacity = props["field_capacity"]
+
+    result: dict[str, Any] = {
+        "wilting_point": wilting_point,
+        "field_capacity": field_capacity,
+        "current_moisture_pct": current_moisture,
+        "water_depth_mm": None,
+        "water_volume_liters": None,
+        "pump_runtime_minutes": None,
+        "available_water_pct": None,
+    }
+
+    if current_moisture is None:
+        return result
+
+    # Available water percentage: (current - WP) / (FC - WP) * 100, clamped 0-100
+    fc_wp_diff = field_capacity - wilting_point
+    if fc_wp_diff > 0:
+        aw = (current_moisture - wilting_point) / fc_wp_diff * 100.0
+        result["available_water_pct"] = max(0.0, min(100.0, round(aw, 1)))
+
+    # Water depth needed to bring moisture up to field capacity
+    if current_moisture < field_capacity:
+        depth_mm = round(field_capacity - current_moisture, 1)
+        result["water_depth_mm"] = depth_mm
+
+        # Volume: 1 mm over 1 m² = 1 liter
+        if area_acres and area_acres > 0:
+            area_m2 = area_acres * ACRE_TO_M2
+            volume_liters = round(depth_mm * area_m2, 2)
+            result["water_volume_liters"] = volume_liters
+
+            # Pump runtime: minutes = liters / (LPH / 60)
+            if flow_rate_lph and flow_rate_lph > 0:
+                runtime_min = round(volume_liters / (flow_rate_lph / 60.0), 1)
+                result["pump_runtime_minutes"] = runtime_min
+
+    return result
+
+
 @app.get("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-recommendation")
 def field_irrigation_recommendation(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Field-scoped irrigation recommendation with safety override."""
@@ -1890,6 +2100,17 @@ def field_irrigation_recommendation(farm_id: str, field_id: str, db: Session = D
         prob = ml_result.irrigation_probability
         minutes = ml_result.predicted_irrigation_minutes
         reasons = ml_result.warnings or []
+
+    # Water depth, volume, pump runtime, available-water bar
+    water_calc = _calculate_water_depth_and_volume(
+        current_moisture=current_moisture_val,
+        soil_type=field.soil_type,
+        area_acres=field.area,
+        flow_rate_lph=field.flow_rate_lph,
+    )
+    # Prefer ML predicted minutes over water calc runtime when both exist
+    pump_runtime = minutes if minutes is not None else water_calc.get("pump_runtime_minutes")
+
     # --- Alert integration: evaluate threshold/ML alerts after inference ---
     try:
         from app.services.alert_engine import evaluate_field_alerts
@@ -1917,6 +2138,13 @@ def field_irrigation_recommendation(farm_id: str, field_id: str, db: Session = D
         "fallback_method": ml_result.fallback_reason if ml_result.recommendation_source == "rule_based" else None,
         "reasons": reasons,
         "model_version": ml_result.model_version,
+        # Phase 4: Water depth, volume, pump runtime, available-water bar
+        "water_depth_mm": water_calc["water_depth_mm"],
+        "water_volume_liters": water_calc["water_volume_liters"],
+        "pump_runtime_minutes": pump_runtime,
+        "wilting_point": water_calc["wilting_point"],
+        "field_capacity": water_calc["field_capacity"],
+        "available_water_pct": water_calc["available_water_pct"],
     }
 
 

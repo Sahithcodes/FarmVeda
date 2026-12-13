@@ -36,6 +36,7 @@ interface FieldDraft {
   plantingDate: string;
   irrigationType: IrrigationType;
   description: string;
+  flowRateLph: number;
 }
 
 export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
@@ -73,6 +74,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
         plantingDate: f.plantingDate || f.sowingDate || new Date().toISOString().split('T')[0],
         irrigationType: f.irrigationType || 'Drip Irrigation',
         description: f.description || '',
+        flowRateLph: f.flowRateLph ?? 2000,
       }));
     }
     // Default 1 initial field
@@ -87,6 +89,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
         plantingDate: new Date().toISOString().split('T')[0],
         irrigationType: 'Drip Irrigation',
         description: 'Primary irrigated plot',
+        flowRateLph: 2000,
       },
     ];
   });
@@ -138,6 +141,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
         plantingDate: new Date().toISOString().split('T')[0],
         irrigationType: 'Drip Irrigation',
         description: '',
+        flowRateLph: 2000,
       },
     ]);
   };
@@ -274,6 +278,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
       sowingDate: draft.plantingDate,
       irrigationType: draft.irrigationType,
       description: draft.description.trim(),
+      flowRateLph: draft.flowRateLph || undefined,
     }));
 
     onSave(savedFarm, savedFields);
@@ -581,7 +586,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold text-[#A9BDB1] mb-1">
                         {t('fieldName')} <span className="text-[#E45B5B]">*</span>
@@ -619,6 +624,20 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                         value={draft.area}
                         onChange={(e) => handleFieldChange(index, 'area', parseFloat(e.target.value) || 0)}
                         required
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#A9BDB1] mb-1">
+                        Flow Rate (L/h)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        value={draft.flowRateLph}
+                        onChange={(e) => handleFieldChange(index, 'flowRateLph', parseFloat(e.target.value) || 0)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
                       />
                     </div>
