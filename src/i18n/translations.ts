@@ -416,8 +416,6 @@
     localAiNotice: "Survam AI operates entirely locally on your device without cloud APIs.",
 
     // Survam AI - Sarvam integration
-    aiAssistantName: "Survam AI",
-    aiSubtitle: "Your farming companion — powered by Sarvam AI",
     aiSourceSarvam: "Sarvam AI",
     aiSourceFallback: "Local fallback (labelled)",
     aiSourceError: "Error",
@@ -895,8 +893,6 @@
     localAiNotice: "à¤¸à¤°à¥à¤µà¤® à¤à¤†à¤ˆ à¤¬à¤¿à¤¨à¤¾ à¤•à¤¿à¤¸à¥€ à¤¬à¤¾à¤¹à¤°à¥€ à¤¸à¤°à¥à¤µà¤° à¤•à¥‡ à¤ªà¥‚à¤°à¥€ à¤¤à¤°à¤¹ à¤†à¤ªà¤•à¥‡ à¤«à¥‹à¤¨ à¤ªà¤° à¤•à¤¾à¤® à¤•à¤°à¤¤à¤¾ à¤¹à¥ˆà¥¤",
 
     // Survam AI - Sarvam integration
-    aiAssistantName: "à¤¸à¤°à¥à¤µà¤® à¤à¤†à¤ˆ",
-    aiSubtitle: "à¤†à¤ªà¤•à¤¾ à¤•à¥ƒà¤·à¤¿ à¤¸à¥à¤¤à¥‡ à¤«à¥‹à¤¨ à¤¸à¥à¤¥à¤¾à¤¨à¥€à¤¯",
     aiSourceSarvam: "à¤¸à¤°à¥à¤µà¤® à¤à¤†à¤ˆ",
     aiSourceFallback: "à¤¸à¥‚à¤šà¤¨à¤¾ à¤°à¥à¤¯à¥‚à¤° (à¤¸à¥‚à¤šà¤¨à¤¾à¥)",
     aiSourceError: "à¤¸à¥‡à¤²à¥à¤¯à¥€",
@@ -1374,8 +1370,6 @@
     localAiNotice: "à²¸à²°à³à²µà²‚ AI à²¯à²¾à²µà³à²¦à³‡ à²¬à²¾à²¹à³à²¯ à²¸à²°à³à²µà²°à³ à²‡à²²à³à²²à²¦à³† à²¸à²‚à²ªà³‚à²°à³à²£à²µà²¾à²—à²¿ à²¨à²¿à²®à³à²® à²«à³‹à²¨à³â€Œà²¨à²²à³à²²à²¿ à²•à²¾à²°à³à²¯à²¨à²¿à²°à³à²µà²¹à²¿à²¸à³à²¤à³à²¤à²¦à³†.",
 
     // Survam AI - Sarvam integration
-    aiAssistantName: "à²¸à²°à³à²µà²‚ AI",
-    aiSubtitle: "à²¨à²¿à²®à³à²® à²•à³ƒà²·à²¿ à²¨à²¨à³à²¨ à²«à³‹à²¨à³",
     aiSourceSarvam: "à²¸à²°à³à²µà²‚ AI",
     aiSourceFallback: "à²¸à²°à²¸à²¾à²¤à²³ (à²¸à²°à³à²µà²‚)",
     aiSourceError: "à²¨à²°à²¸à²¾",
