@@ -58,7 +58,13 @@ import { SensorList } from './components/sensors/SensorList';
 
 import { MoistureChart } from './components/analytics/MoistureChart';
 
+import { MoistureBarChart } from './components/analytics/MoistureBarChart';
+
 import { IrrigationPage } from './components/irrigation/IrrigationPage';
+
+import { RainSkipCard } from './components/irrigation/RainSkipCard';
+
+import { ReportsView } from './components/reports/ReportsView';
 
 import { WeatherOverview } from './components/weather/WeatherOverview';
 
@@ -1254,17 +1260,15 @@ export const AppContent: React.FC = () => {
 
           {currentTab === 'analytics' && (
 
-            <MoistureChart
-
-              readingsHistory={readingsHistory}
-
-              currentReading={latestReading}
-
-              fieldName={selectedField?.name}
-
-              backendMode={apiClient.configured}
-
-            />
+            <div className="space-y-6">
+              <MoistureChart
+                readingsHistory={readingsHistory}
+                currentReading={latestReading}
+                fieldName={selectedField?.name}
+                backendMode={apiClient.configured}
+              />
+              <MoistureBarChart readingsHistory={readingsHistory} fieldName={selectedField?.name} />
+            </div>
 
           )}
 
@@ -1274,15 +1278,18 @@ export const AppContent: React.FC = () => {
 
           {currentTab === 'irrigation' && (
 
-            <IrrigationPage
-              farms={farms}
-              fields={fields}
-              selectedFarmId={selectedFarmId}
-              selectedFieldId={selectedFieldId}
-              onSelectFarm={handleSelectFarm}
-              onSelectField={handleSelectField}
-              backendMode={apiClient.configured}
-            />
+            <div className="space-y-6">
+              <IrrigationPage
+                farms={farms}
+                fields={fields}
+                selectedFarmId={selectedFarmId}
+                selectedFieldId={selectedFieldId}
+                onSelectFarm={handleSelectFarm}
+                onSelectField={handleSelectField}
+                backendMode={apiClient.configured}
+              />
+              <RainSkipCard readingsHistory={readingsHistory} />
+            </div>
 
           )}
 
@@ -1375,6 +1382,17 @@ export const AppContent: React.FC = () => {
           {/* 13. ALERTS & NOTIFICATIONS VIEW */}
           {currentTab === 'alerts' && (
             <NotificationsDashboard farmId={selectedFarmId} fieldId={selectedFieldId} />
+          )}
+
+          {/* 14. REPORTS & EXPORTS VIEW */}
+          {currentTab === 'reports' && (
+            <ReportsView
+              readingsHistory={readingsHistory}
+              farms={farms}
+              fields={fields}
+              selectedFarmId={selectedFarmId}
+              selectedFieldId={selectedFieldId}
+            />
           )}
 
         </main>
