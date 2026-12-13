@@ -1445,7 +1445,7 @@ def _build_farm_context(db: Session, user: User, farm_id: Optional[str], field_i
         farms = list(db.scalars(select(Farm).where(Farm.farmer_id == user.id).limit(1)))
         farm = farms[0] if farms else None
     if farm:
-        context["farm"] = {"id": farm.id, "name": farm.farmName, "location": farm.location, "total_area": farm.totalArea, "area_unit": farm.areaUnit}
+        context["farm"] = {"id": farm.id, "name": farm.farm_name, "location": farm.location, "total_area": farm.total_area, "area_unit": farm.area_unit}
 
     # Resolve field
     field = None
@@ -1455,9 +1455,9 @@ def _build_farm_context(db: Session, user: User, farm_id: Optional[str], field_i
         fields = list(db.scalars(select(Field).where(Field.farm_id == farm.id).limit(1)))
         field = fields[0] if fields else None
     if field:
-        context["field"] = {"id": field.id, "name": field.name or field.fieldName, "crop_type": field.cropType, "soil_type": field.soilType, "area_acres": field.areaAcres}
-        context["crop"] = field.cropType
-        context["soil"] = field.soilType
+        context["field"] = {"id": field.id, "name": field.field_name, "crop_type": field.crop_type, "soil_type": field.soil_type, "area_acres": field.area}
+        context["crop"] = field.crop_type
+        context["soil"] = field.soil_type
 
     # Latest moisture reading
     if field:
