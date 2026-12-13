@@ -75,6 +75,8 @@ export interface Farm {
   totalArea: number;
   areaUnit?: AreaUnit;
   contactNumber?: string;
+  latitude?: number;
+  longitude?: number;
   createdAt: string;
 }
 
@@ -93,6 +95,9 @@ export interface Field {
   irrigationType?: IrrigationType;
   description?: string;
   sensorId?: string;
+  growthStage?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface Sensor {
@@ -148,6 +153,11 @@ export interface IrrigationSchedule {
   lastIrrigationTime: string;
   nextIrrigationTime: string;
   waterUsedLitersToday: number;
+  recommendation_source?: string;
+  irrigation_probability?: number | null;
+  irrigation_required_within_6h?: boolean | null;
+  predicted_irrigation_minutes?: number | null;
+  warnings?: string[];
 }
 
 export interface DailyActivity {

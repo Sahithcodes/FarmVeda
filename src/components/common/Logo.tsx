@@ -83,15 +83,13 @@ export const Logo: React.FC<LogoProps> = ({
         </svg>
       </div>
 
-      <div className="flex flex-col">
-        <div className="flex items-center gap-1">
-          <span className={`font-extrabold tracking-tight text-forest-900 ${titleSizes[size]}`}>
-            Farm<span className="text-primaryGreen">Veda</span>
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-forest-100 text-forest-800 px-1.5 py-0.5 rounded-full border border-forest-200">
-            PWA
-          </span>
-        </div>
+        <div className="flex flex-col">
+          <div className="flex items-center gap-1">
+            <span className={`font-extrabold tracking-tight ${titleSizes[size]} fv-logo-word`}>
+              Farm<span className="fv-logo-word">Veda</span>
+            </span>
+            <span className="fv-pwa-badge">PWA</span>
+          </div>
         {showTagline && (
           <span className="text-xs font-semibold text-earth-dark tracking-wide">
             Smart Farming. Smarter Living.

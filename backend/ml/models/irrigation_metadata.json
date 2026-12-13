@@ -1,0 +1,176 @@
+{
+  "model_version": "1.0.0",
+  "trained_on": "Arnesano field-trial dataset",
+  "trained_at": "2026-11-19T12:04:03.484502+00:00",
+  "feature_names": [
+    "soil_moisture",
+    "moisture_change_1h",
+    "moisture_change_6h",
+    "moisture_change_24h",
+    "weather_temp",
+    "weather_humidity",
+    "weather_pressure",
+    "weather_wind_speed",
+    "weather_rain",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "hours_since_last_irrigation",
+    "irrigation_minutes_past_24h"
+  ],
+  "feature_count": 15,
+  "target_classification": "irrigate_within_6h",
+  "target_regression": "irrigation_minutes_next_24h",
+  "best_classifier_params": {
+    "max_iter": 120,
+    "learning_rate": 0.08,
+    "min_samples_leaf": 25,
+    "class_weight": "balanced"
+  },
+  "best_regressor_params": {
+    "max_iter": 100,
+    "learning_rate": 0.05,
+    "min_samples_leaf": 30
+  },
+  "threshold_baseline_tau": 60.0,
+  "train_samples": 16953,
+  "val_samples": 3076,
+  "test_samples": 3075,
+  "test_positive_samples": 395,
+  "test_metrics": {
+    "hist_gradient_boosting_classifier": {
+      "precision": 0.555,
+      "recall": 0.7797,
+      "f1": 0.6484,
+      "pr_auc": 0.6609
+    },
+    "hist_gradient_boosting_regressor_mae": 6.59,
+    "baseline_always_no": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "pr_auc": 0.1285
+    },
+    "baseline_threshold_rule": {
+      "precision": 0.0012,
+      "recall": 0.0051,
+      "f1": 0.0019,
+      "pr_auc": 0.1278
+    },
+    "baseline_logistic_regression": {
+      "precision": 0.4401,
+      "recall": 0.8835,
+      "f1": 0.5875,
+      "pr_auc": 0.4188
+    },
+    "baseline_ridge_mae": 6.03,
+    "baseline_zero_reg_mae": 7.04
+  },
+  "per_zone_test_metrics": {
+    "1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "pr_auc": 0.0,
+      "sample_count": 805,
+      "positive_count": 0,
+      "reg_mae_minutes": 1.42,
+      "crop": "tomato (open field)"
+    },
+    "2": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "pr_auc": 0.0,
+      "sample_count": 731,
+      "positive_count": 0,
+      "reg_mae_minutes": 1.49,
+      "crop": "tomato (open field)"
+    },
+    "4": {
+      "precision": 0.4656,
+      "recall": 0.8186,
+      "f1": 0.5936,
+      "pr_auc": 0.621,
+      "sample_count": 804,
+      "positive_count": 215,
+      "reg_mae_minutes": 13.97,
+      "crop": "zucchini"
+    },
+    "5": {
+      "precision": 0.7458,
+      "recall": 0.7333,
+      "f1": 0.7395,
+      "pr_auc": 0.8181,
+      "sample_count": 735,
+      "positive_count": 180,
+      "reg_mae_minutes": 9.25,
+      "crop": "blueberry"
+    }
+  },
+  "leave_one_zone_out_metrics": {
+    "1": {
+      "precision": 0.4703,
+      "recall": 0.6379,
+      "f1": 0.5415,
+      "pr_auc": 0.6321,
+      "sample_count": 5773,
+      "positive_count": 348,
+      "crop": "tomato (open field)"
+    },
+    "2": {
+      "precision": 0.6475,
+      "recall": 0.7524,
+      "f1": 0.696,
+      "pr_auc": 0.8357,
+      "sample_count": 5478,
+      "positive_count": 210,
+      "crop": "tomato (open field)"
+    },
+    "3": {
+      "precision": 0.4051,
+      "recall": 0.4507,
+      "f1": 0.4267,
+      "pr_auc": 0.4802,
+      "sample_count": 234,
+      "positive_count": 71,
+      "crop": "tomato (potted greenhouse)"
+    },
+    "4": {
+      "precision": 0.7304,
+      "recall": 0.46,
+      "f1": 0.5645,
+      "pr_auc": 0.6906,
+      "sample_count": 6106,
+      "positive_count": 2274,
+      "crop": "zucchini"
+    },
+    "5": {
+      "precision": 0.3633,
+      "recall": 0.6869,
+      "f1": 0.4753,
+      "pr_auc": 0.4772,
+      "sample_count": 6625,
+      "positive_count": 1134,
+      "crop": "blueberry"
+    }
+  },
+  "feature_importances": {
+    "hours_since_last_irrigation": 0.2292,
+    "hour_sin": 0.2134,
+    "soil_moisture": 0.0683,
+    "hour_cos": 0.0312,
+    "weekday_cos": 0.0162,
+    "weather_temp": 0.0148,
+    "weather_humidity": 0.0074,
+    "moisture_change_6h": 0.0044,
+    "moisture_change_24h": 0.0009,
+    "weather_rain": -0.0004,
+    "moisture_change_1h": -0.0007,
+    "irrigation_minutes_past_24h": -0.0007,
+    "weather_wind_speed": -0.0163,
+    "weekday_sin": -0.018,
+    "weather_pressure": -0.0233
+  }
+}

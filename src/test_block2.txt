@@ -1,0 +1,1 @@
+apiClient.request<typeof irrigationRecommendation>(`/api/v1/farms//fields//irrigation-schedule`)

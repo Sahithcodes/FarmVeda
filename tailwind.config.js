@@ -20,6 +20,17 @@ export default {
           warning: '#F4B740',     // Warning
           critical: '#E45B5B',    // Critical
         },
+        // New FV theme tokens (paper/surface palette)
+        fvpaper: '#F6F1E7',
+        fvsurface: '#FBF8F1',
+        fvborder: '#E2DACA',
+        fvink: '#1F2A1C',
+        fvmuted: '#5E6A57',
+        fvleaf: '#2F6B3A',
+        fvleafHover: '#1E4A29',
+        fvwater: '#2E6F8E',
+        fvwarning: '#C98A1B',
+        fvcritical: '#B3412E',
         forest: {
           DEFAULT: '#1B5E36',
           50: '#F0FDF4',
@@ -63,7 +74,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          'Inter',
+          'Public Sans',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -72,6 +83,11 @@ export default {
           '"Noto Sans Devanagari"',
           '"Noto Sans Kannada"',
           'sans-serif',
+        ],
+        serif: [
+          'Fraunces',
+          'Georgia',
+          'serif',
         ],
       },
       boxShadow: {

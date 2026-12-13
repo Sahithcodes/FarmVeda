@@ -1,0 +1,147 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-8.3.4, pluggy-1.7.0 -- C:\Program Files\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\venka\all works\Infosys\backend
+plugins: anyio-4.12.1, asyncio-0.25.3
+asyncio: mode=Mode.STRICT, asyncio_default_fixture_loop_scope=None
+collecting ... collected 66 items
+
+tests/test_api.py::test_health_and_openapi_bearer_security PASSED        [  1%]
+tests/test_api.py::test_register_login_and_passwords_are_not_returned PASSED [  3%]
+tests/test_api.py::test_missing_invalid_expired_refresh_and_logout_auth_behavior PASSED [  4%]
+tests/test_api.py::test_farm_and_field_ownership_and_area_validation PASSED [  6%]
+tests/test_api.py::test_sensor_ingestion_validation_analytics_and_recommendation PASSED [  7%]
+tests/test_api.py::test_sensor_and_field_operations_check_ownership PASSED [  9%]
+tests/test_api.py::test_farm_field_and_schedule_mutations_are_owner_scoped PASSED [ 10%]
+tests/test_api.py::test_irrigation_event_default_timestamp_schedule_and_weather_fallback PASSED [ 12%]
+tests/test_demo_scenarios.py::test_reset_demo_scenarios_forbidden_for_regular_user PASSED [ 13%]
+tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios FAILED [ 15%]
+tests/test_feature_engineering.py::TestValidRecentSensorHistory::test_all_features_available_except_rain PASSED [ 16%]
+tests/test_feature_engineering.py::TestIrregularObservationIntervals::test_irregular_intervals_use_nearest_valid PASSED [ 18%]
+tests/test_feature_engineering.py::TestInsufficientHistoricalData::test_insufficient_history_moisture_changes_unavailable PASSED [ 19%]
+tests/test_feature_engineering.py::TestStaleSensorReadings::test_stale_reading_marks_soil_moisture_unavailable PASSED [ 21%]
+tests/test_feature_engineering.py::TestMissingSensorReadings::test_no_readings_all_moisture_features_unavailable PASSED [ 22%]
+tests/test_feature_engineering.py::TestDuplicateTimestamps::test_duplicate_timestamps_handled PASSED [ 24%]
+tests/test_feature_engineering.py::TestPoorQualityObservations::test_invalid_quality_readings_excluded PASSED [ 25%]
+tests/test_feature_engineering.py::TestMissingIrrigationHistory::test_no_irrigation_history_returns_capped_max PASSED [ 27%]
+tests/test_feature_engineering.py::TestMissingWeatherInformation::test_no_weather_marks_features_unavailable PASSED [ 28%]
+tests/test_feature_engineering.py::TestFarmTimezoneConversion::test_cyclical_features_use_farm_timezone PASSED [ 30%]
+tests/test_feature_engineering.py::TestFarmTimezoneConversion::test_timezone_conversion_asia_kolkata PASSED [ 31%]
+tests/test_feature_engineering.py::TestFarmTimezoneConversion::test_missing_timezone_marks_cyclical_unavailable PASSED [ 33%]
+tests/test_feature_engineering.py::TestExactFeatureOrderingAndNames::test_feature_order_matches_ml_features PASSED [ 34%]
+tests/test_feature_engineering.py::TestExactFeatureOrderingAndNames::test_feature_names_exact_match PASSED [ 36%]
+tests/test_feature_engineering.py::TestTrainingProductionFeatureParity::test_moisture_change_calculation_matches_training_definition PASSED [ 37%]
+tests/test_feature_engineering.py::TestTrainingProductionFeatureParity::test_irrigation_features_match_training PASSED [ 39%]
+tests/test_feature_engineering.py::TestTrainingProductionFeatureParity::test_weather_rain_always_missing PASSED [ 40%]
+tests/test_irrigation_endpoints.py::test_simulate_endpoint_presets_stateless FAILED [ 42%]
+tests/test_irrigation_endpoints.py::test_simulate_endpoint_validation_errors PASSED [ 43%]
+tests/test_irrigation_endpoints.py::test_real_farm_stale_reading_guard PASSED [ 45%]
+tests/test_irrigation_endpoints.py::test_real_farm_limited_data_fallback FAILED [ 46%]
+tests/test_irrigation_endpoints.py::test_farm_multi_field_recommendations_and_no_coordinates FAILED [ 48%]
+tests/test_irrigation_endpoints.py::test_farm_multi_field_zero_db_writes PASSED [ 50%]
+tests/test_irrigation_ml.py::TestIrrigationML::test_feature_order_consistency PASSED [ 51%]
+tests/test_irrigation_ml.py::TestIrrigationML::test_missing_input_rejection PASSED [ 53%]
+tests/test_irrigation_ml.py::TestIrrigationML::test_no_leakage_guard_rejects_forbidden_features PASSED [ 54%]
+tests/test_irrigation_ml.py::TestIrrigationML::test_saved_model_inference_and_bounds PASSED [ 56%]
+tests/test_irrigation_ml.py::TestIrrigationML::test_target_generation_logic PASSED [ 57%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_valid_ml_recommendation_creates_schedule PASSED [ 59%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_classifier_says_no_irrigation_not_required PASSED [ 60%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_invalid_predicted_duration PASSED [ 62%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_missing_weather_forecast PASSED [ 63%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_rainfall_expected_deferred PASSED [ 65%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_stale_sensor_readings PASSED [ 66%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_existing_schedule_conflict PASSED [ 68%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_duplicate_schedule_prevention PASSED [ 69%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_invalid_timezone PASSED [ 71%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_missing_flow_rate PASSED [ 72%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_valid_flow_rate_volume_calculation PASSED [ 74%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_rule_based_fallback PASSED [ 75%]
+tests/test_scheduling.py::TestSchedulingOptimizer::test_insufficient_data PASSED [ 77%]
+tests/test_scheduling.py::TestScheduleCRUD::test_schedule_generation_endpoint PASSED [ 78%]
+tests/test_scheduling.py::TestScheduleCRUD::test_schedule_retrieval PASSED [ 80%]
+tests/test_scheduling.py::TestScheduleCRUD::test_schedule_confirmation PASSED [ 81%]
+tests/test_scheduling.py::TestScheduleCRUD::test_schedule_cancellation PASSED [ 83%]
+tests/test_scheduling.py::TestScheduleCRUD::test_schedule_completion PASSED [ 84%]
+tests/test_scheduling.py::TestScheduleCRUD::test_field_ownership_enforcement PASSED [ 86%]
+tests/test_scheduling.py::TestScheduleCRUD::test_farmer_confirmation_required PASSED [ 87%]
+tests/test_validation.py::test_normalizes_units_to_celsius_and_mm PASSED [ 89%]
+tests/test_validation.py::test_rejects_invalid_measurements[soil_moisture-101] PASSED [ 90%]
+tests/test_validation.py::test_rejects_invalid_measurements[humidity--1] PASSED [ 92%]
+tests/test_validation.py::test_rejects_invalid_measurements[rainfall--0.1] PASSED [ 93%]
+tests/test_validation.py::test_fraction_moisture_requires_explicit_unit PASSED [ 95%]
+tests/test_validation.py::test_rejects_timezone_free_timestamp PASSED    [ 96%]
+tests/test_validation.py::test_six_hour_moisture_projection_follows_recent_decline PASSED [ 98%]
+tests/test_validation.py::test_six_hour_projection_needs_two_readings PASSED [100%]
+
+================================== FAILURES ===================================
+C:\Users\venka\all works\Infosys\backend\tests\test_demo_scenarios.py:41: AssertionError: assert 'not_needed' == 'irrigate_now'
+C:\Users\venka\all works\Infosys\backend\app\main.py:679: NameError: name 'get_model_info' is not defined
+C:\Users\venka\all works\Infosys\backend\tests\test_irrigation_endpoints.py:195: AssertionError: assert 'no_recent_data' == 'limited_data'
+C:\Users\venka\all works\Infosys\backend\tests\test_irrigation_endpoints.py:212: assert 422 == 200
+============================== warnings summary ===============================
+app\main.py:1071
+  C:\Users\venka\all works\Infosys\backend\app\main.py:1071: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+..\..\..\AppData\Roaming\Python\Python313\site-packages\fastapi\applications.py:4495
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\fastapi\applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_api.py::test_register_login_and_passwords_are_not_returned
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\passlib\handlers\argon2.py:716: DeprecationWarning: Accessing argon2.__version__ is deprecated and will be removed in a future release. Use importlib.metadata directly to query for argon2-cffi's packaging metadata.
+    _argon2_cffi.__version__, max_version)
+
+tests/test_api.py: 69 warnings
+tests/test_demo_scenarios.py: 3 warnings
+tests/test_irrigation_endpoints.py: 27 warnings
+tests/test_scheduling.py: 161 warnings
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\jose\jwt.py:311: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now = timegm(datetime.utcnow().utctimetuple())
+
+tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios
+tests/test_irrigation_ml.py::TestIrrigationML::test_saved_model_inference_and_bounds
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\sklearn\base.py:463: InconsistentVersionWarning: Trying to unpickle estimator LabelEncoder from version 1.9.1 when using version 1.8.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios
+tests/test_irrigation_ml.py::TestIrrigationML::test_saved_model_inference_and_bounds
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\sklearn\base.py:463: InconsistentVersionWarning: Trying to unpickle estimator _BinMapper from version 1.9.1 when using version 1.8.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios
+tests/test_irrigation_ml.py::TestIrrigationML::test_saved_model_inference_and_bounds
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\sklearn\base.py:463: InconsistentVersionWarning: Trying to unpickle estimator HistGradientBoostingClassifier from version 1.9.1 when using version 1.8.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios
+tests/test_irrigation_ml.py::TestIrrigationML::test_saved_model_inference_and_bounds
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\sklearn\base.py:463: InconsistentVersionWarning: Trying to unpickle estimator HistGradientBoostingRegressor from version 1.9.1 when using version 1.8.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios
+  C:\Users\venka\AppData\Roaming\Python\Python313\site-packages\joblib\externals\loky\backend\context.py:131: UserWarning: Could not find the number of physical cores for the following reason:
+  [WinError 2] The system cannot find the file specified
+  Returning the number of logical cores instead. You can silence this warning by setting LOKY_MAX_CPU_COUNT to the number of cores you want to use.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_demo_scenarios.py::test_seed_and_evaluate_all_6_demo_scenarios
+FAILED tests/test_irrigation_endpoints.py::test_simulate_endpoint_presets_stateless
+FAILED tests/test_irrigation_endpoints.py::test_real_farm_limited_data_fallback
+FAILED tests/test_irrigation_endpoints.py::test_farm_multi_field_recommendations_and_no_coordinates
+================= 4 failed, 62 passed, 272 warnings in 10.89s =================

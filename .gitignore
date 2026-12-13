@@ -6,3 +6,16 @@ build/
 .env.local
 .env.*.local
 .DS_Store
+*.db
+*.sqlite
+*.sqlite3
+farmveda.db
+*.bak
+*.backup
+*~
+debug_*.py
+fix_*.py
+backend/ml/data/
+backend/ml/models/
+backend/ml/plots/
+*.zip

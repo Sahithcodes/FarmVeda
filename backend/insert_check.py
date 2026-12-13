@@ -1,0 +1,1 @@
+with open('app/main.py', 'r', encoding='utf-8') as f: content = f.read(); insertion_marker = '    return result\n@app.get("/api/v1/irrigation/{field_id}/status")'; print('found' if insertion_marker in content else 'not found')

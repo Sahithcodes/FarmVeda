@@ -1,0 +1,6 @@
+import os
+filepath = r" C:/Users/venka/all works/Infosys/backend/ml/irrigation/train.py\ncontent = open(filepath, chr(34)+chr(114)+chr(34), encoding=chr(34)+chr(117)+chr(116)+chr(102)+chr(45)+chr(56)+chr(34)).read()
+idx = content.find(chr(34)+chr(119)+chr(105)+chr(116)+chr(104)+chr(32)+chr(111)+chr(112)+chr(101)+chr(110)+chr(40)+chr(109)+chr(101)+chr(116)+chr(97)+chr(100)+chr(97)+chr(116)+chr(97)+chr(95)+chr(112)+chr(97)+chr(116)+chr(104)+chr(34))
+idx2 = content.find(chr(34)+chr(114)+chr(101)+chr(116)+chr(117)+chr(114)+chr(110)+chr(32)+chr(109)+chr(101)+chr(116)+chr(97)+chr(100)+chr(97)+chr(116)+chr(97)+chr(34), idx)
+old = content[idx:idx2+15]
+new = old + chr(10) + chr(32)*4 + chr(35) + chr(32) + chr(45)+chr(45)+chr(32) + chr(77)+chr(76)+chr(102)+chr(108)+chr(111)+chr(119)+chr(32)+chr(84)+chr(114)+chr(97)+chr(99)+chr(107)+chr(105)+chr(110)+chr(103)+chr(32)+chr(45)+chr(45)+chr(32)+chr(10)    mlflow_tracking_uri = os.getenv(chr(34)+chr(77)+chr(76)+chr(70)+chr(76)+chr(79)+chr(87)+chr(95)+chr(84)+chr(82)+chr(65)+chr(67)+chr(75)+chr(73)+chr(78)+chr(71)+chr(95)+chr(85)+chr(82)+chr(73)+chr(34), chr(34)+chr(102)+chr(105)+chr(108)+chr(101)+chr(58)+chr(46)+chr(47)+chr(109)+chr(108)+chr(114)+chr(117)+chr(110)+chr(115)+chr(34))+chr(10)

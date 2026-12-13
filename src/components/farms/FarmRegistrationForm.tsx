@@ -15,6 +15,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Droplets,
+  RefreshCw,
+  Target,
 } from 'lucide-react';
 
 interface FarmRegistrationFormProps {
@@ -54,6 +56,9 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
   const [totalArea, setTotalArea] = useState<number | string>(farm?.totalArea || 5.0);
   const [areaUnit, setAreaUnit] = useState<AreaUnit>(farm?.areaUnit || 'Acres');
   const [contactNumber, setContactNumber] = useState(farm?.contactNumber || '');
+  const [latitude, setLatitude] = useState<number | string>(farm?.latitude ?? '');
+  const [longitude, setLongitude] = useState<number | string>(farm?.longitude ?? '');
+  const [locationFetching, setLocationFetching] = useState(false);
 
   // Field Information state (multiple fields under one farm)
   const [fieldDrafts, setFieldDrafts] = useState<FieldDraft[]>(() => {
@@ -153,6 +158,31 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
     );
   };
 
+  // Use browser geolocation to fill lat/long
+  const handleUseCurrentLocation = async () => {
+    if (!navigator.geolocation) {
+      setErrorMessage('Geolocation is not supported by your browser.');
+      return;
+    }
+    setLocationFetching(true);
+    setErrorMessage(null);
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0,
+        });
+      });
+      setLatitude(position.coords.latitude.toFixed(6));
+      setLongitude(position.coords.longitude.toFixed(6));
+    } catch {
+      setErrorMessage('Unable to fetch your current location. Please enter coordinates manually.');
+    } finally {
+      setLocationFetching(false);
+    }
+  };
+
   // Submit & Validation
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +224,24 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
       return;
     }
 
+    // 5. Latitude/longitude range validation (optional fields)
+    let parsedLatitude: number | undefined;
+    let parsedLongitude: number | undefined;
+    if (latitude !== '' && latitude != null) {
+      parsedLatitude = Number(latitude);
+      if (isNaN(parsedLatitude) || parsedLatitude < -90 || parsedLatitude > 90) {
+        setErrorMessage('Latitude must be between -90 and 90.');
+        return;
+      }
+    }
+    if (longitude !== '' && longitude != null) {
+      parsedLongitude = Number(longitude);
+      if (isNaN(parsedLongitude) || parsedLongitude < -180 || parsedLongitude > 180) {
+        setErrorMessage('Longitude must be between -180 and 180.');
+        return;
+      }
+    }
+
     const farmId = farm?.id || `farm-${Date.now()}`;
     const savedFarm: Farm = {
       id: farmId,
@@ -208,6 +256,8 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
       totalArea: parsedTotalArea,
       areaUnit,
       contactNumber: contactNumber.trim(),
+      latitude: parsedLatitude,
+      longitude: parsedLongitude,
       createdAt: farm?.createdAt || new Date().toISOString(),
     };
 
@@ -231,7 +281,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
-      <div className="bg-[#10251F] rounded-3xl w-full max-w-3xl h-[92vh] max-h-[820px] shadow-2xl border border-[#244D3F] flex flex-col overflow-hidden animate-scale-in text-[#F4F8F5]">
+      <div className="fv-dark-surface bg-[#10251F] rounded-3xl w-full max-w-3xl h-[92vh] max-h-[820px] shadow-2xl border border-[#244D3F] flex flex-col overflow-hidden animate-scale-in text-[#F4F8F5]">
         {/* Header */}
         <div className="bg-gradient-to-r from-[#0B1713] via-[#10251F] to-[#0B1713] p-5 text-white flex items-center justify-between flex-shrink-0 border-b border-[#244D3F]">
           <div className="flex items-center gap-3">
@@ -415,6 +465,67 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                 />
                 <Phone className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Coordinates */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[#A9BDB1] mb-1.5">
+                  {t('latitude')} <span className="text-[#E45B5B]">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    step="0.000001"
+                    min="-90"
+                    max="90"
+                    value={latitude}
+                    onChange={(e) => setLatitude(e.target.value)}
+                    required
+                    placeholder="-90 to 90"
+                    className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
+                  />
+                  <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#A9BDB1] mb-1.5">
+                  {t('longitude')} <span className="text-[#E45B5B]">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    step="0.000001"
+                    min="-180"
+                    max="180"
+                    value={longitude}
+                    onChange={(e) => setLongitude(e.target.value)}
+                    required
+                    placeholder="-180 to 180"
+                    className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
+                  />
+                  <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={handleUseCurrentLocation}
+                  disabled={locationFetching}
+                  className="w-full py-3.5 rounded-2xl bg-[#1D4033] hover:bg-[#244D3F] border border-[#244D3F] text-[#64D995] text-xs font-bold shadow-xs active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {locationFetching ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Target className="w-4 h-4" />
+                      <span className="ml-1">Use My Location</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </div>

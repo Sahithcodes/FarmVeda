@@ -1,0 +1,164 @@
+{
+  "model_version": "farmveda-soil-moisture-24h-v1.0.1",
+  "model_name": "ridge",
+  "training_timestamp_utc": "2026-11-18T10:56:20.477374+00:00",
+  "dataset": {
+    "name": "Soil Moisture, Irrigation Actuator and Weather Dataset from a Multi-Sector Precision-Irrigation Field Trial (Arnesano, Italy, 2025)",
+    "source_archive": "data/raw/Soil Moisture, Irrigation Actuator and Weather Dat.zip",
+    "source_url": "https://data.mendeley.com/datasets/c837v6p8ph/1",
+    "doi": "10.17632/c837v6p8ph.1",
+    "license": "CC BY 4.0",
+    "derived_from": "five published merged zone CSVs; not FarmVeda synthetic demo data"
+  },
+  "target": "target_point_24h",
+  "target_horizon_hours": 24,
+  "feature_names_and_order": [
+    "soil_moisture",
+    "soil_moisture_lag_1h",
+    "soil_moisture_lag_6h",
+    "soil_moisture_lag_24h",
+    "soil_moisture_mean_past_1h",
+    "soil_moisture_mean_past_6h",
+    "soil_moisture_mean_past_24h",
+    "soil_moisture_age_minutes",
+    "soil_temperature_0-7cm",
+    "soil_temperature_7-18cm",
+    "weather_temp",
+    "weather_humidity",
+    "weather_rain",
+    "weather_pressure",
+    "weather_wind_speed",
+    "weather_radiation",
+    "irrigation_minutes_past_1h",
+    "irrigation_minutes_past_4h",
+    "irrigation_minutes_past_24h",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "month_sin",
+    "month_cos",
+    "zone"
+  ],
+  "excluded_features": {
+    "target_point_24h": "label",
+    "target_mean_24h": "future target",
+    "real_moisture_delta": "uses future moisture",
+    "water_vol_to_24h": "future irrigation leakage and Zone 5 volume calculation is incorrect",
+    "water_vol_past_4h": "excluded because published litres assume wrong Zone 5 flow",
+    "liters_total": "reconstructed volume with Zone 5 nominal rate issue",
+    "irrigation_duration_minutes": "current bin is incomplete at its left-edge prediction timestamp",
+    "pH/ec": "excluded due widespread missingness and out-of-range sensor codes, especially zones 3 and 5",
+    "outside/inside air sensors": "very sparse coverage"
+  },
+  "validation_selected_by": "lowest validation MAE; test data was not used for selection",
+  "validation_mae": {
+    "dummy_mean": 28.04838421739822,
+    "ridge": 4.039505655035937,
+    "random_forest": 5.763439534217707,
+    "hist_gradient_boosting": 6.55885205638457
+  },
+  "test_metrics": {
+    "model": "ridge",
+    "split": "test",
+    "zone": "all",
+    "n": 4812,
+    "mae": 1.222594382782136,
+    "rmse": 1.634447931159722,
+    "r2": 0.9952037780271892
+  },
+  "baseline_test_metrics": {
+    "model": "dummy_mean",
+    "split": "test",
+    "zone": "all",
+    "n": 4812,
+    "mae": 28.615064152223958,
+    "rmse": 32.66084147074303,
+    "r2": -0.915189862211609
+  },
+  "test_beats_baseline_mae": true,
+  "persistence_test_metrics": {
+    "model": "persistence",
+    "split": "test",
+    "zone": "all",
+    "n": 4812,
+    "mae": 0.5251454696591854,
+    "rmse": 1.588547436895888,
+    "r2": 0.9954693817379832
+  },
+  "selected_model_beats_persistence": {
+    "mae": false,
+    "rmse": false,
+    "r2": false
+  },
+  "persistence_definition": "predict current cleaned soil_moisture at t as target_point_24h at t+24h; scored on the same test rows",
+  "chronological_split": {
+    "train_end_exclusive": "2025-08-28 11:10:00",
+    "validation_start": "2025-08-29 11:10:00",
+    "validation_end_exclusive": "2025-09-10 00:40:00",
+    "test_start": "2025-09-11 00:40:00",
+    "purge_hours": "24"
+  },
+  "row_counts": {
+    "train": 21459,
+    "validation": 5318,
+    "test": 4812
+  },
+  "data_quality_corrections": {
+    "zone3_terminal_zero_flatline_start": "2025-07-23 08:10:00",
+    "zone3_zero_values_set_missing": 8536
+  },
+  "cross_zone_holdout_diagnostics": [
+    {
+      "zone": "1",
+      "n": 905,
+      "heldout_start": "2025-08-29 10:30:00",
+      "mae": 8.237862815001792,
+      "rmse": 8.386797700847625,
+      "r2": -86.63460810429676
+    },
+    {
+      "zone": "2",
+      "n": 1207,
+      "heldout_start": "2025-09-14 13:40:00",
+      "mae": 0.705902106480914,
+      "rmse": 0.9598346186924148,
+      "r2": -0.9287868599068512
+    },
+    {
+      "zone": "3",
+      "n": 49,
+      "heldout_start": "2025-06-26 06:00:00",
+      "mae": 19.193018311729105,
+      "rmse": 19.671592587724756,
+      "r2": -11.874386201706626
+    },
+    {
+      "zone": "4",
+      "n": 1298,
+      "heldout_start": "2025-09-13 23:40:00",
+      "mae": 0.8365382227436258,
+      "rmse": 1.8432949104706953,
+      "r2": 0.061054859722318944
+    },
+    {
+      "zone": "5",
+      "n": 1417,
+      "heldout_start": "2025-09-11 11:50:00",
+      "mae": 4.642045271043348,
+      "rmse": 4.684675240521631,
+      "r2": -11.791576624632919
+    }
+  ],
+  "training_configuration": {
+    "seed": 42,
+    "estimators": {
+      "dummy_mean": "DummyRegressor(strategy=mean)",
+      "ridge": "Ridge(alpha=10)",
+      "random_forest": "250 trees; min_samples_leaf=3; max_features=0.9; seed=42",
+      "hist_gradient_boosting": "180 iterations; learning_rate=0.06; max_leaf_nodes=15; l2=1.0; seed=42"
+    },
+    "sklearn_version": "1.8.0"
+  },
+  "interpretation": "Offline research baseline only. The target is exact dataset-clock t+24h; reported performance is not evidence of deployment accuracy."
+}

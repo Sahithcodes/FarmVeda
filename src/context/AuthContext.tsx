@@ -25,6 +25,8 @@ export interface AuthContextType {
   isLoading: boolean;
   authScreen: 'login' | 'signup' | 'forgot_password';
   setAuthScreen: (screen: 'login' | 'signup' | 'forgot_password') => void;
+  navigateAuth: (screen: 'login' | 'signup' | 'forgot_password') => void;
+  openWorkspace: () => void;
   login: (identifier: string, password: string, rememberMe: boolean) => Promise<{ success: boolean; error?: string }>;
   signup: (data: SignUpFormData) => Promise<{ success: boolean; user?: UserProfile; error?: string }>;
   resetPasswordDemo: (identifier: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
@@ -42,6 +44,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [authScreen, setAuthScreen] = useState<'login' | 'signup' | 'forgot_password'>('login');
+
+  const navigateAuth = useCallback((screen: 'login' | 'signup' | 'forgot_password') => {
+    const nextPath = screen === 'signup' ? '/register' : screen === 'forgot_password' ? '/forgot-password' : '/login';
+    setAuthScreen(screen);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  }, []);
+
+  const openWorkspace = () => {
+    if (window.location.pathname !== '/') {
+      window.history.replaceState({}, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
 
   useEffect(() => {
     const handleUnauthorized = () => {
@@ -333,6 +351,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null);
     setAuthScreen('login');
     void apiClient.logout().catch(() => undefined);
+    // Navigate to landing page
+    if (window.location.pathname !== '/') {
+      window.history.replaceState({}, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
   }, []);
 
   // Profile update handler
@@ -392,6 +415,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         authScreen,
         setAuthScreen,
+        navigateAuth,
+        openWorkspace,
         login,
         signup,
         resetPasswordDemo,

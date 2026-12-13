@@ -56,7 +56,7 @@ export const WeatherOverview: React.FC<{ farmId?: string }> = ({ farmId }) => {
     const description = backendWeather.error || (backendWeather.loading ? 'Loading weather from the configured backend provider…' : 'The backend returned weather data, but its provider response is not available in the current display format.');
     return <div className="space-y-6">
       <div><h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2"><CloudSun className="w-6 h-6 text-[#64D995]" /><span>{t('weatherTitle')}</span></h2><p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">{t('weatherSubtitle')}</p></div>
-      <section className="bg-[#17332A] rounded-3xl p-6 border border-[#244D3F]" aria-live="polite">
+      <section className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 border border-[#244D3F]" aria-live="polite">
         <div className="flex items-start gap-3"><ShieldAlert className="w-5 h-5 text-[#F4B740] shrink-0 mt-0.5"/><div><h3 className="font-bold text-[#F4F8F5]">{backendWeather.loading ? 'Weather status' : backendWeather.error && !currentValues ? 'Weather unavailable' : 'Weather from configured provider'}</h3><p className="text-sm text-[#A9BDB1] mt-1">{backendWeather.error || (backendWeather.loading ? description : `Provider: ${currentEnvelope?.provider || 'unknown'} · ${currentEnvelope?.data_status || 'response received'}.` )}</p>
           {currentValues && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
             <div className="bg-[#10251F] rounded-2xl p-3 border border-[#244D3F]"><span className="text-xs text-[#A9BDB1]">Temperature</span><p className="text-xl font-bold">{currentValues.temperature ?? '—'}°C</p></div>

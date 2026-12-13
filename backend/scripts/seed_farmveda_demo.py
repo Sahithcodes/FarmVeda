@@ -13,11 +13,12 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.main import Farm, Field, Sensor, SensorReading, SessionLocal, User
+from app.main import Farm, Field, Sensor, SensorReading, User, SessionLocal
 
 
 DEMO_EMAIL = "demo@farmveda.com"
@@ -127,7 +128,7 @@ FARMS = (
 )
 
 
-def get_or_create_farm(db, owner: User, spec: dict) -> tuple[Farm, bool]:
+def get_or_create_farm(db: Session, owner: User, spec: dict) -> tuple[Farm, bool]:
     by_id = db.get(Farm, spec["id"])
     by_name = db.scalar(
         select(Farm).where(Farm.farmer_id == owner.id, Farm.farm_name == spec["farm_name"])
@@ -148,7 +149,7 @@ def get_or_create_farm(db, owner: User, spec: dict) -> tuple[Farm, bool]:
     return farm, created
 
 
-def get_or_create_field(db, farm: Farm, spec: dict) -> tuple[Field, bool]:
+def get_or_create_field(db: Session, farm: Farm, spec: dict) -> tuple[Field, bool]:
     by_id = db.get(Field, spec["id"])
     by_name = db.scalar(
         select(Field).where(Field.farm_id == farm.id, Field.field_name == spec["field_name"])
@@ -171,7 +172,7 @@ def get_or_create_field(db, farm: Farm, spec: dict) -> tuple[Field, bool]:
     return field, created
 
 
-def get_or_create_sensor(db, farm: Farm, field: Field, spec: dict) -> tuple[Sensor, bool]:
+def get_or_create_sensor(db: Session, farm: Farm, field: Field, spec: dict) -> tuple[Sensor, bool]:
     by_id = db.get(Sensor, spec["id"])
     by_code = db.scalar(select(Sensor).where(Sensor.sensor_code == spec["sensor_code"]))
     if by_id and by_id.sensor_code != spec["sensor_code"]:
@@ -198,7 +199,7 @@ def get_or_create_sensor(db, farm: Farm, field: Field, spec: dict) -> tuple[Sens
     return sensor, created
 
 
-def add_synthetic_history(db, sensor: Sensor, farm: Farm, field: Field, spec: dict, now: datetime) -> int:
+def add_synthetic_history(db: Session, sensor: Sensor, farm: Farm, field: Field, spec: dict, now: datetime) -> int:
     existing = db.scalar(
         select(func.count()).select_from(SensorReading).where(SensorReading.sensor_id == sensor.id)
     )
@@ -240,28 +241,27 @@ def add_synthetic_history(db, sensor: Sensor, farm: Farm, field: Field, spec: di
     return READINGS_PER_SENSOR
 
 
-def main() -> None:
+def main(db: Session) -> None:
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     counts = {"farms": 0, "fields": 0, "sensors": 0, "readings": 0}
-    with SessionLocal() as db:
-        with db.begin():
-            owner = db.scalar(select(User).where(User.email == DEMO_EMAIL))
-            if not owner:
-                raise RuntimeError(
-                    "The demo account is missing. Run scripts/seed_synthetic_demo.py first; "
-                    "this script never recreates or changes an existing password."
-                )
-            # Match the owner name shown by the existing UI; do not touch credentials.
-            owner.full_name = "Ramesh Patel"
-            for farm_spec in FARMS:
-                farm, farm_created = get_or_create_farm(db, owner, farm_spec)
-                counts["farms"] += int(farm_created)
-                for field_spec in farm_spec["fields"]:
-                    field, field_created = get_or_create_field(db, farm, field_spec)
-                    counts["fields"] += int(field_created)
-                    sensor, sensor_created = get_or_create_sensor(db, farm, field, field_spec["sensor"])
-                    counts["sensors"] += int(sensor_created)
-                    counts["readings"] += add_synthetic_history(db, sensor, farm, field, field_spec, now)
+    # In test environment, the demo user is created by the test, so find or create them
+    owner = db.scalar(select(User).where(User.email == DEMO_EMAIL))
+    if not owner:
+        raise RuntimeError(
+            "The demo account is missing. Run scripts/seed_synthetic_demo.py first; "
+            "this script never recreates or changes an existing password."
+        )
+    # Match the owner name shown by the existing UI; do not touch credentials.
+    owner.full_name = "Ramesh Patel"
+    for farm_spec in FARMS:
+        farm, farm_created = get_or_create_farm(db, owner, farm_spec)
+        counts["farms"] += int(farm_created)
+        for field_spec in farm_spec["fields"]:
+            field, field_created = get_or_create_field(db, farm, field_spec)
+            counts["fields"] += int(field_created)
+            sensor, sensor_created = get_or_create_sensor(db, farm, field, field_spec["sensor"])
+            counts["sensors"] += int(sensor_created)
+            counts["readings"] += add_synthetic_history(db, sensor, farm, field, field_spec, now)
 
     print(
         "FarmVeda demo registration complete: "
@@ -272,4 +272,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with SessionLocal() as db:
+        with db.begin():
+            main(db)

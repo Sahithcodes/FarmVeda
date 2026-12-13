@@ -1,0 +1,6 @@
+Line 337: irrigationWarningNotice: "DEMO NOTICE: These controls demonstrate smart irrigation logic and update 
+Line 338: confirmStartIrrigation: "Start Irrigation Pump?",
+Line 756: irrigationWarningNotice: "à¤¡à¥‡à¤®à¥‹ à¤¸à¥‚à¤šà¤¨à¤¾: à¤¯à¥‡ à¤¨à¤¿à¤¯à¤‚à¤¤à¥à¤°à¤£ à¤¸à¥à¤®à¤¾
+Line 757: confirmStartIrrigation: "à¤•à¥à¤¯à¤¾ à¤¸à¤¿à¤‚à¤šà¤¾à¤ˆ à¤ªà¤‚à¤ª à¤¶à¥à¤°à¥‚ à¤•à¤°à¥‡à¤‚?",
+Line 1175: irrigationWarningNotice: "à²¡à³†à²®à³Š à²¸à³‚à²šà²¨à³†: à²ˆ à²¨à²¿à²¯à²‚à²¤à³à²°à²£à²—à²³à³ à²¸à³
+Line 1176: confirmStartIrrigation: "à²¨à³€à²°à²¾à²µà²°à²¿ à²ªà²‚à²ªà³ à²ªà³à²°à²¾à²°à²‚à²­à²¿à²¸à²¬à³‡à²•à³†?

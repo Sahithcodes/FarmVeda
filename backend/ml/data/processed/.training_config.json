@@ -1,0 +1,81 @@
+{
+  "features": [
+    "soil_moisture",
+    "soil_moisture_lag_1h",
+    "soil_moisture_lag_6h",
+    "soil_moisture_lag_24h",
+    "soil_moisture_mean_past_1h",
+    "soil_moisture_mean_past_6h",
+    "soil_moisture_mean_past_24h",
+    "soil_moisture_age_minutes",
+    "soil_temperature_0-7cm",
+    "soil_temperature_7-18cm",
+    "weather_temp",
+    "weather_humidity",
+    "weather_rain",
+    "weather_pressure",
+    "weather_wind_speed",
+    "weather_radiation",
+    "irrigation_minutes_past_1h",
+    "irrigation_minutes_past_4h",
+    "irrigation_minutes_past_24h",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "month_sin",
+    "month_cos",
+    "zone"
+  ],
+  "numeric_features": [
+    "soil_moisture",
+    "soil_moisture_lag_1h",
+    "soil_moisture_lag_6h",
+    "soil_moisture_lag_24h",
+    "soil_moisture_mean_past_1h",
+    "soil_moisture_mean_past_6h",
+    "soil_moisture_mean_past_24h",
+    "soil_moisture_age_minutes",
+    "soil_temperature_0-7cm",
+    "soil_temperature_7-18cm",
+    "weather_temp",
+    "weather_humidity",
+    "weather_rain",
+    "weather_pressure",
+    "weather_wind_speed",
+    "weather_radiation",
+    "irrigation_minutes_past_1h",
+    "irrigation_minutes_past_4h",
+    "irrigation_minutes_past_24h",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "month_sin",
+    "month_cos"
+  ],
+  "categorical_features": [
+    "zone"
+  ],
+  "target": "target_point_24h",
+  "seed": 42,
+  "split": {
+    "train_end_exclusive": "2025-08-28 11:10:00",
+    "validation_start": "2025-08-29 11:10:00",
+    "validation_end_exclusive": "2025-09-10 00:40:00",
+    "test_start": "2025-09-11 00:40:00",
+    "purge_hours": "24"
+  },
+  "validation_mae": {
+    "dummy_mean": 28.04838421739822,
+    "ridge": 4.039505655035948,
+    "random_forest": 5.763439534217707,
+    "hist_gradient_boosting": 5.566203866043657
+  },
+  "row_counts": {
+    "train": 21459,
+    "validation": 5318,
+    "test": 4812
+  },
+  "sklearn_version": "1.9.1"
+}

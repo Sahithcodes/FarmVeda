@@ -220,24 +220,24 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
             <div className="flex items-center bg-[#17332A] rounded-xl p-0.5 border border-[#244D3F]">
               <button
                 onClick={() => setLanguage('en')}
-                className={`px-2 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  language === 'en' ? 'bg-[#2E8B57] text-white' : 'text-[#A9BDB1]'
+                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 text-sm font-bold rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713] ${
+                  language === 'en' ? 'bg-[#2E8B57] text-white' : 'text-[#A9BDB1] hover:bg-[#244D3F]'
                 }`}
               >
                 EN
               </button>
               <button
                 onClick={() => setLanguage('hi')}
-                className={`px-2 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  language === 'hi' ? 'bg-[#2E8B57] text-white' : 'text-[#A9BDB1]'
+                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 text-sm font-bold rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713] ${
+                  language === 'hi' ? 'bg-[#2E8B57] text-white' : 'text-[#A9BDB1] hover:bg-[#244D3F]'
                 }`}
               >
                 हिं
               </button>
               <button
                 onClick={() => setLanguage('kn')}
-                className={`px-2 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  language === 'kn' ? 'bg-[#2E8B57] text-white' : 'text-[#A9BDB1]'
+                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 text-sm font-bold rounded-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713] ${
+                  language === 'kn' ? 'bg-[#2E8B57] text-white' : 'text-[#A9BDB1] hover:bg-[#244D3F]'
                 }`}
               >
                 ಕನ್ನ
@@ -249,7 +249,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
                 survamAiService.stopSpeaking();
                 onClose();
               }}
-              className="p-1.5 rounded-full text-[#A9BDB1] hover:text-[#F4F8F5] hover:bg-[#17332A] cursor-pointer transition-colors"
+              className="min-h-[44px] min-w-[44px] p-2 rounded-full text-[#A9BDB1] hover:text-[#F4F8F5] hover:bg-[#17332A] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -265,9 +265,9 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
           {isSpeaking && (
             <button
               onClick={handleStopSpeaking}
-              className="flex items-center gap-1 text-[11px] font-bold text-[#E45B5B] hover:underline cursor-pointer"
+              className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#E45B5B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E45B5B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713] rounded-lg px-2"
             >
-              <VolumeX className="w-3.5 h-3.5" />
+              <VolumeX className="w-4 h-4" />
               <span>Mute Voice</span>
             </button>
           )}
@@ -355,7 +355,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
               <button
                 key={q.id}
                 onClick={() => handleQuery(q.text)}
-                className="px-3 py-1.5 rounded-full bg-[#17332A] hover:bg-[#1D4033] border border-[#244D3F] text-[#64D995] text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                className="min-h-[44px] px-3 py-1.5 rounded-full bg-[#17332A] hover:bg-[#1D4033] border border-[#244D3F] text-[#64D995] text-xs font-bold transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713]"
               >
                 {q.text}
               </button>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Logo } from '../common/Logo';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Globe, ShieldCheck, Sparkles, Sprout } from 'lucide-react';
+import { Globe, ShieldCheck, Sparkles, Sprout, ArrowLeft } from 'lucide-react';
 import { Language } from '../../types';
 
 interface AuthLayoutProps {
@@ -29,7 +29,17 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
 
       {/* Top Navbar */}
       <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
-        <Logo size="md" showTagline={false} />
+        <div className="flex items-center gap-4">
+          <a
+            href="/"
+            className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-white/5 backdrop-blur-md border border-white/10 hover:bg-white/10 transition-colors"
+            aria-label="Back to FarmVeda"
+            title="Back to FarmVeda"
+          >
+            <ArrowLeft className="w-4 h-4 text-emerald-400" />
+            <Logo size="sm" showTagline={false} />
+          </a>
+        </div>
 
         {/* Language Selector Pill */}
         <div className="flex items-center gap-1.5 p-1 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg">

@@ -4,12 +4,14 @@ from sqlalchemy import engine_from_config, pool
 from app.main import Base, settings
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
+# Use sync URL for migrations (replace aiosqlite with sqlite, psycopg with psycopg2)
+sync_url = settings.database_url.replace("+aiosqlite", "").replace("+psycopg", "+psycopg2")
+config.set_main_option("sqlalchemy.url", sync_url.replace("%", "%%"))
 if config.config_file_name: fileConfig(config.config_file_name)
 target_metadata = Base.metadata
 
 def run_migrations_offline():
-    context.configure(url=settings.database_url, target_metadata=target_metadata, literal_binds=True, compare_type=True)
+    context.configure(url=sync_url, target_metadata=target_metadata, literal_binds=True, compare_type=True)
     with context.begin_transaction(): context.run_migrations()
 
 def run_migrations_online():

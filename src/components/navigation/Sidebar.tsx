@@ -15,6 +15,7 @@ import {
   ChevronRight,
   User,
   LogOut,
+  Bell,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -23,6 +24,46 @@ interface SidebarProps {
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }
+
+const GROUP_LABELS: Record<string, string> = {
+  today: 'Today',
+  field: 'Field',
+  understand: 'Understand',
+  account: 'Account',
+};
+
+const GROUPS = [
+  {
+    id: 'today',
+    items: ['dashboard', 'alerts', 'schedule'],
+  },
+  {
+    id: 'field',
+    items: ['farms', 'sensors', 'irrigation', 'weather'],
+  },
+  {
+    id: 'understand',
+    items: ['analytics', 'insights'],
+  },
+  {
+    id: 'account',
+    items: ['profile', 'settings'],
+  },
+];
+
+const ITEM_META = {
+  dashboard: { labelKey: 'navDashboard', icon: LayoutDashboard },
+  farms: { labelKey: 'navFarms', icon: Sprout },
+  sensors: { labelKey: 'navSensors', icon: Radio },
+  analytics: { labelKey: 'navAnalytics', icon: LineChart },
+  irrigation: { labelKey: 'navIrrigation', icon: Droplets },
+  weather: { labelKey: 'navWeather', icon: CloudSun },
+  schedule: { labelKey: 'navSchedule', icon: CalendarCheck },
+  insights: { labelKey: 'navInsights', icon: Lightbulb },
+  profile: { labelKey: 'navProfile', icon: User },
+  settings: { labelKey: 'navSettings', icon: Settings },
+  alerts: { labelKey: 'navAlerts', icon: Bell },
+} as const;
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
@@ -33,127 +74,103 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { t } = useLanguage();
   const { currentUser, logout } = useAuth();
 
-  const navItems = [
-    { id: 'dashboard', label: t('navDashboard'), icon: LayoutDashboard },
-    { id: 'farms', label: t('navFarms'), icon: Sprout },
-    { id: 'sensors', label: t('navSensors'), icon: Radio },
-    { id: 'analytics', label: t('navAnalytics'), icon: LineChart },
-    { id: 'irrigation', label: t('navIrrigation'), icon: Droplets },
-    { id: 'weather', label: t('navWeather'), icon: CloudSun },
-    { id: 'schedule', label: t('navSchedule'), icon: CalendarCheck },
-    { id: 'insights', label: t('navInsights'), icon: Lightbulb },
-    { id: 'profile', label: t('navProfile'), icon: User },
-    { id: 'settings', label: t('navSettings'), icon: Settings },
-  ];
+  const getItem = (id: string) => {
+    const meta = ITEM_META[id as keyof typeof ITEM_META];
+    return {
+      id,
+      label: t(meta.labelKey),
+      Icon: meta.icon,
+    };
+  };
 
   return (
     <aside
-      className={`hidden md:flex flex-col bg-[#10251F] border-r border-[#244D3F] transition-all duration-300 select-none shadow-xl shadow-black/20 z-20 ${
-        collapsed ? 'w-20' : 'w-64'
-      }`}
+      className={`fv-sidebar hidden md:flex flex-col border-r border-white/20 transition-all duration-300 select-none shadow-xl shadow-black/20 z-20 ${collapsed ? 'w-20 collapsed' : 'w-64'}`}
     >
       {/* Toggle button */}
-      <div className="p-3 flex justify-end border-b border-[#244D3F]/60">
+      <div className="p-3 flex justify-end border-b border-white/30">
         <button
           onClick={onToggleCollapsed}
-          className="p-1.5 rounded-xl text-[#A9BDB1] hover:bg-[#17332A] hover:text-white transition-colors"
+          className="p-1.5 rounded-xl text-white/80 hover:bg-white/20 hover:text-white transition-colors"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? (
-            <ChevronRight className="w-5 h-5 text-[#64D995]" />
+            <ChevronRight className="w-5 h-5 text-[#A7F3D0]" />
           ) : (
-            <div className="flex items-center gap-1 text-xs font-semibold text-[#A9BDB1]">
-              <ChevronLeft className="w-4 h-4 text-[#64D995]" />
-              <span>Collapse</span>
+            <div className="flex items-center gap-1 text-xs font-semibold text-white/80">
+              <ChevronLeft className="w-4 h-4 text-[#A7F3D0]" />
+              <span className="fv-wrap">Collapse</span>
             </div>
           )}
         </button>
       </div>
 
       {/* Nav List */}
-      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = currentTab === item.id;
+      <nav className="flex-1 px-3 py-3 overflow-y-auto min-h-0">
+        {GROUPS.map((group) => (
+          <div key={group.id} className="mb-2">
+            {!collapsed && (
+              <span className="fv-group-label">{GROUP_LABELS[group.id]}</span>
+            )}
+            {group.items.map((id) => {
+              const item = getItem(id);
+              const Icon = item.Icon;
+              const isActive = currentTab === item.id;
 
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-sm font-bold transition-all min-h-[48px] cursor-pointer ${
-                isActive
-                  ? 'bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] text-white shadow-lg shadow-emerald-950/50 border border-[#64D995]/30'
-                  : 'text-[#A9BDB1] hover:bg-[#17332A] hover:text-[#F4F8F5]'
-              }`}
-              title={collapsed ? item.label : undefined}
-            >
-              <Icon
-                className={`w-5 h-5 flex-shrink-0 transition-colors ${
-                  isActive ? 'text-[#F4B740]' : 'text-[#64D995]'
-                }`}
-              />
-              {!collapsed && (
-                <span className="truncate tracking-wide">{item.label}</span>
-              )}
-            </button>
-          );
-        })}
+              return (
+                <button
+                  key={id}
+                  onClick={() => onSelectTab(item.id)}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all min-h-[44px] cursor-pointer relative ${isActive ? 'fv-sidebar-item-active text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <Icon
+                    className={`w-5 h-5 flex-shrink-0 transition-colors ${isActive ? 'text-[#A7F3D0]' : 'text-white/60'}`}
+                  />
+                  {!collapsed && (
+                    <span className="truncate fv-wrap leading-tight">{item.label}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      {/* Farmer Profile Card & Logout at bottom */}
-      {currentUser && (
-        <div className="p-3 border-t border-[#244D3F]/60 space-y-2">
-          {!collapsed ? (
-            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[#17332A] border border-[#244D3F]">
-              <button
-                onClick={() => onSelectTab('profile')}
-                className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-80 transition-opacity cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-xl bg-[#10251F] border border-[#244D3F] flex items-center justify-center text-lg flex-shrink-0">
-                  {currentUser.avatarUrl || '🌾'}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#F4F8F5] truncate">
-                    {currentUser.fullName}
-                  </p>
-                  <p className="text-[10px] text-[#A9BDB1] truncate">
-                    {currentUser.designation || 'Farmer'}
-                  </p>
-                </div>
-              </button>
-
-              <button
-                onClick={logout}
-                className="p-1.5 rounded-xl text-[#A9BDB1] hover:text-[#E45B5B] hover:bg-red-950/40 transition-colors cursor-pointer"
-                title={t('logout')}
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
+      {/* Bottom Section - Compact User Row & Slim Status */}
+      <div className="border-t border-white/30 p-3 space-y-2 flex-shrink-0">
+        {currentUser && (
+          <div className="flex items-center gap-2.5 min-h-[44px]">
             <button
               onClick={() => onSelectTab('profile')}
-              className="w-full flex justify-center p-2 rounded-2xl hover:bg-[#17332A] transition-colors cursor-pointer"
-              title={currentUser.fullName}
+              className="flex items-center gap-2 p-1.5 rounded-xl bg-white/10 border border-white/20 hover:bg-white/15 hover:opacity-80 transition-all cursor-pointer text-left flex-1 min-w-0 min-h-[40px]"
+              aria-label={currentUser.fullName}
             >
-              <div className="w-9 h-9 rounded-xl bg-[#10251F] border border-[#244D3F] flex items-center justify-center text-lg">
+              <div className="w-7 h-7 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-sm flex-shrink-0">
                 {currentUser.avatarUrl || '🌾'}
               </div>
+              <span className="text-xs font-semibold text-white truncate">{currentUser.fullName}</span>
             </button>
-          )}
-        </div>
-      )}
-
-      {/* Quick App Info bottom badge */}
-      {!collapsed && (
-        <div className="p-3 mx-3 mb-3 rounded-2xl bg-[#17332A]/50 border border-[#244D3F]/40 text-center">
-          <p className="text-[11px] font-bold text-[#64D995]">FarmVeda Local</p>
-          <p className="text-[10px] text-[#A9BDB1]">
-            IndexedDB Offline-First PWA
-          </p>
-        </div>
-      )}
+            <button
+              onClick={logout}
+              className="p-1.5 rounded-xl text-white/70 hover:text-[#FCA5A5] hover:bg-red-500/20 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center flex-shrink-0"
+              title={t('logout')}
+              aria-label={t('logout')}
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+        {/* Slim one-line app status */}
+        {!collapsed && (
+          <div className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-center">
+            <p className="text-[9px] font-semibold text-[#A7F3D0] flex items-center justify-center gap-1">
+              <span className="w-1 h-1 rounded-full bg-[#64D995]" />
+              FarmVeda Local · IndexedDB Offline-First PWA
+            </p>
+          </div>
+        )}
+      </div>
     </aside>
   );
 };
-

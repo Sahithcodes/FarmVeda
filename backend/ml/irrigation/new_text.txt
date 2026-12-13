@@ -1,0 +1,86 @@
+    with open(metadata_path, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
+    # --- MLflow Tracking ---
+    # Configure MLflow tracking URI (local by default, can be overridden via env)
+    mlflow_tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "file:./mlruns")
+    mlflow.set_tracking_uri(mlflow_tracking_uri)
+    
+    # Set or create experiment
+    experiment_name = os.getenv("MLFLOW_EXPERIMENT_NAME", "farmveda-irrigation")
+    mlflow.set_experiment(experiment_name)
+    
+    with mlflow.start_run(run_name=f"train-v{MODEL_VERSION}-" + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')) as run:
+        # Log parameters
+        mlflow.log_param("model_version", MODEL_VERSION)
+        mlflow.log_param("trained_on", TRAINED_ON)
+        mlflow.log_param("train_samples", len(train_df))
+        mlflow.log_param("val_samples", len(val_df))
+        mlflow.log_param("test_samples", len(test_df))
+        mlflow.log_param("test_positive_samples", int(np.sum(y_test_arr)))
+        mlflow.log_param("purge_gap_hours", 24)
+        mlflow.log_param("train_pct", 0.70)
+        mlflow.log_param("val_pct", 0.15)
+        
+        # Log classifier parameters
+        for k, v in best_cls_params.items():
+            mlflow.log_param(f"classifier_{k}", v)
+        
+        # Log regressor parameters
+        for k, v in best_reg_params.items():
+            mlflow.log_param(f"regressor_{k}", v)
+        
+        # Log threshold baseline
+        mlflow.log_param("threshold_baseline_tau", best_tau)
+        
+        # Log metrics
+        # Classifier metrics
+        for k, v in hgb_cls_metrics.items():
+            mlflow.log_metric(f"classifier_test_{k}", v)
+        
+        # Regressor metrics
+        mlflow.log_metric("regressor_test_mae", hgb_reg_mae)
+        
+        # Baseline metrics
+        for k, v in baseline_always_no.items():
+            mlflow.log_metric(f"baseline_always_no_{k}", v)
+        for k, v in baseline_threshold.items():
+            mlflow.log_metric(f"baseline_threshold_{k}", v)
+        for k, v in baseline_lr.items():
+            mlflow.log_metric(f"baseline_lr_{k}", v)
+        mlflow.log_metric("baseline_ridge_mae", baseline_ridge_mae)
+        mlflow.log_metric("baseline_zero_reg_mae", zero_reg_mae)
+        
+        # Per-zone metrics
+        for zone, zm in per_zone_results.items():
+            for k, v in zm.items():
+                if isinstance(v, (int, float)):
+                    mlflow.log_metric(f"zone_{zone}_{k}", v)
+        
+        # LOZO metrics
+        for zone, lm in lozo_results.items():
+            for k, v in lm.items():
+                if isinstance(v, (int, float)):
+                    mlflow.log_metric(f"lozo_{zone}_{k}", v)
+        
+        # Feature importances
+        for feat, imp in sorted_importances.items():
+            mlflow.log_metric(f"feature_importance_{feat}", imp)
+        
+        # Log model artifacts
+        mlflow.sklearn.log_model(best_cls_model, "classifier", registered_model_name=f"farmveda-irrigation-classifier-v{MODEL_VERSION}")
+        mlflow.sklearn.log_model(best_reg_model, "regressor", registered_model_name=f"farmveda-irrigation-regressor-v{MODEL_VERSION}")
+        
+        # Log metadata as artifact
+        mlflow.log_artifact(str(metadata_path), "metadata")
+        
+        # Log training report
+        report_path = REPORTS_DIR / "irrigation_model_report.md"
+        if report_path.exists():
+            mlflow.log_artifact(str(report_path), "reports")
+        
+        print(f"MLflow run ID: {run.info.run_id}")
+        print(f"MLflow experiment: {experiment_name}")
+        print(f"MLflow tracking URI: {mlflow_tracking_uri}")
+
+    return metadata

@@ -3,3 +3,14 @@ __pycache__/
 .pytest_cache/
 .env
 *.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+farmveda.db
+.ml-test-deps/
+mlruns/
+*.bak
+*.backup
+*~
+debug_*.py
+fix_*.py

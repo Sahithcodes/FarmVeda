@@ -124,7 +124,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* 1. Language Preferences */}
-      <div className="bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
+      <div className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
         <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2 mb-2">
           <Globe className="w-5 h-5 text-[#64D995]" />
           <span>Language Preferences</span>
@@ -158,7 +158,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* 2. Survam AI Voice Settings */}
-      <div className="bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
+      <div className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
         <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2 mb-2">
           <Volume2 className="w-5 h-5 text-[#64D995]" />
           <span>{t('voiceSettings')}</span>
@@ -213,7 +213,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* 3. Local Database & JSON Backup/Restore */}
-      <div className="bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
+      <div className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
         <div className="flex items-start justify-between pb-4 border-b border-[#244D3F]/70 mb-4">
           <div>
             <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">

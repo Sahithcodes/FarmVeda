@@ -1,0 +1,2 @@
+class AlertThreshold(Base):
+    __tablename__ = " alert_thresholds\n

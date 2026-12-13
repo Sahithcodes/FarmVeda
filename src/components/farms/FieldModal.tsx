@@ -28,6 +28,7 @@ export const FieldModal: React.FC<FieldModalProps> = ({
     field?.sowingDate || new Date().toISOString().split('T')[0]
   );
   const [sensorId, setSensorId] = useState<string>(field?.sensorId || '');
+const [growthStage, setGrowthStage] = useState<string>(field?.growthStage || 'planting');
 
   const crops: { id: CropType; key: any; emoji: string }[] = [
     { id: 'Rice', key: 'cropRice', emoji: '🌾' },
@@ -38,6 +39,16 @@ export const FieldModal: React.FC<FieldModalProps> = ({
     { id: 'Groundnut', key: 'cropGroundnut', emoji: '🥜' },
     { id: 'Tomato', key: 'cropTomato', emoji: '🍅' },
     { id: 'Other', key: 'cropOther', emoji: '🌱' },
+  ];
+
+  const growthStages: { id: string; label: string; emoji: string }[] = [
+    { id: 'planting', label: 'Planting / Sowing', emoji: '🌱' },
+    { id: 'emergence', label: 'Emergence', emoji: '🌿' },
+    { id: 'vegetative', label: 'Vegetative', emoji: '🌳' },
+    { id: 'flowering', label: 'Flowering', emoji: '🌸' },
+    { id: 'fruiting', label: 'Fruiting / Grain Fill', emoji: '🍇' },
+    { id: 'maturity', label: 'Maturity', emoji: '🌾' },
+    { id: 'harvest', label: 'Harvest / Senescence', emoji: '🚜' },
   ];
 
   const soils: { id: SoilType; key: any; desc: string }[] = [
@@ -62,6 +73,7 @@ export const FieldModal: React.FC<FieldModalProps> = ({
       areaAcres: Number(areaAcres) || 1,
       sowingDate,
       sensorId: sensorId || undefined,
+      growthStage,
     };
 
     onSave(updated);
@@ -190,6 +202,30 @@ export const FieldModal: React.FC<FieldModalProps> = ({
                 />
                 <Calendar className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
+            </div>
+          </div>
+
+          {/* Crop Growth Stage */}
+          <div>
+            <label className="block text-xs font-bold text-[#A9BDB1] mb-2">
+              {t('cropGrowthStage') || 'Crop Growth Stage'}
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {growthStages.map((stage) => (
+                <button
+                  type="button"
+                  key={stage.id}
+                  onClick={() => setGrowthStage(stage.id)}
+                  className={`p-2.5 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1 transition-all min-h-[48px] cursor-pointer ${
+                    growthStage === stage.id
+                      ? 'bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] border-[#64D995] text-white shadow-md'
+                      : 'bg-[#17332A] border-[#244D3F] text-[#A9BDB1] hover:bg-[#1D4033] hover:text-[#F4F8F5]'
+                  }`}
+                >
+                  <span className="text-lg">{stage.emoji}</span>
+                  <span className="truncate leading-tight">{stage.label}</span>
+                </button>
+              ))}
             </div>
           </div>
 

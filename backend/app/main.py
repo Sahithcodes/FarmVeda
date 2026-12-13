@@ -6,17 +6,21 @@ import logging
 import math
 import os
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
 import httpx
+import joblib
 from fastapi import Body, Depends, FastAPI, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from pydantic import BaseModel, ConfigDict, EmailStr, Field as PydField, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from app.ml_config import ML_FEATURES, MODEL_FEATURE_VERSION
 from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Index, Integer,
                         String, Text, UniqueConstraint, create_engine, func, select)
 from sqlalchemy.exc import IntegrityError
@@ -25,17 +29,26 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-    database_url: str = "postgresql+psycopg://farmveda:password@localhost:5432/farmveda"
-    jwt_secret_key: str = "change_this_secret"
+    database_url: Optional[str] = None
+    jwt_secret_key: str
     jwt_access_token_expire_minutes: int = 30
     jwt_refresh_token_expire_days: int = 14
     weather_provider: str = "disabled"
-    openweather_api_key: str = ""
-    tomorrow_api_key: str = ""
+    openweather_api_key: Optional[str] = None
+    tomorrow_api_key: Optional[str] = None
     frontend_origin: str = "http://localhost:3000"
     temperature_min_c: float = -50
     temperature_max_c: float = 70
     moisture_thresholds: str = '{"default":35,"rice":45,"wheat":30,"cotton":30,"maize":35,"sugarcane":40,"tomato":40,"groundnut":30}'
+    vapid_public_key: Optional[str] = None
+    vapid_private_key: Optional[str] = None
+    vapid_subject: Optional[str] = None
+    twilio_account_sid: Optional[str] = None
+    twilio_auth_token: Optional[str] = None
+    twilio_from_number: Optional[str] = None
+    sendgrid_api_key: Optional[str] = None
+    sendgrid_from_email: Optional[str] = None
+    sendgrid_from_name: Optional[str] = None
     def thresholds(self) -> dict[str, float]:
         try:
             values = json.loads(self.moisture_thresholds)
@@ -68,6 +81,9 @@ class User(Base):
     preferred_language: Mapped[str] = mapped_column(String(8), default="en")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     farms: Mapped[list[Farm]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+    notifications: Mapped[list[Notification]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    notification_preferences: Mapped[Optional[NotificationPreference]] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
+    push_subscriptions: Mapped[list[PushSubscription]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 class Farm(Base):
     __tablename__ = "farms"
@@ -80,6 +96,7 @@ class Farm(Base):
     state: Mapped[str] = mapped_column(String(120), default="")
     latitude: Mapped[Optional[float]] = mapped_column(Float)
     longitude: Mapped[Optional[float]] = mapped_column(Float)
+    timezone: Mapped[str] = mapped_column(String(64), default="UTC")
     total_area: Mapped[float] = mapped_column(Float)
     area_unit: Mapped[str] = mapped_column(String(24), default="Acres")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -97,9 +114,13 @@ class Field(Base):
     area: Mapped[float] = mapped_column(Float)
     area_unit: Mapped[str] = mapped_column(String(24), default="Acres")
     planting_date: Mapped[Optional[date]] = mapped_column(Date)
+    growth_stage: Mapped[Optional[str]] = mapped_column(String(40))
+    flow_rate_lph: Mapped[Optional[float]] = mapped_column(Float)
     irrigation_type: Mapped[str] = mapped_column(String(80), default="Manual Irrigation")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     farm: Mapped[Farm] = relationship(back_populates="fields")
     sensors: Mapped[list[Sensor]] = relationship(back_populates="field", cascade="all, delete-orphan")
+    thresholds: Mapped[list[FieldThreshold]] = relationship(back_populates="field", cascade="all, delete-orphan")
 
 class Sensor(Base):
     __tablename__ = "sensors"
@@ -165,6 +186,82 @@ class IrrigationEvent(Base):
     water_usage_liters: Mapped[Optional[float]] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(24), default="recorded")
     source: Mapped[str] = mapped_column(String(40), default="manual")
+
+
+# --- Notification models ---
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    channel: Mapped[str] = mapped_column(String(24), default="in_app")
+    type: Mapped[str] = mapped_column(String(40), default="irrigation")
+    priority: Mapped[str] = mapped_column(String(16), default="normal")
+    data: Mapped[Optional[str]] = mapped_column(Text, default="{}")
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    user: Mapped[User] = relationship(back_populates="notifications")
+
+
+class NotificationPreference(Base):
+    __tablename__ = "notification_preferences"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True)
+    email_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    sms_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    webpush_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    in_app_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    irrigation_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    weather_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    threshold_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    user: Mapped[User] = relationship(back_populates="notification_preferences")
+
+
+class FieldThreshold(Base):
+    __tablename__ = "field_thresholds"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    field_id: Mapped[str] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"), unique=True, index=True)
+    min_moisture: Mapped[Optional[float]] = mapped_column(Float)
+    max_moisture: Mapped[Optional[float]] = mapped_column(Float)
+    critical_moisture: Mapped[Optional[float]] = mapped_column(Float)
+    ml_irrigation_probability_threshold: Mapped[Optional[float]] = mapped_column(Float)
+    sensor_staleness_minutes: Mapped[Optional[int]] = mapped_column(Integer)
+    rapid_decline_threshold_ppm: Mapped[Optional[float]] = mapped_column(Float)
+    min_temperature: Mapped[Optional[float]] = mapped_column(Float)
+    max_temperature: Mapped[Optional[float]] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    field: Mapped[Field] = relationship(back_populates="thresholds")
+
+
+class PushSubscription(Base):
+    __tablename__ = "push_subscriptions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    user: Mapped[User] = relationship(back_populates="push_subscriptions")
+
+
+class NotificationDelivery(Base):
+    __tablename__ = "notification_deliveries"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    notification_id: Mapped[str] = mapped_column(ForeignKey("notifications.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(24), default="pending")
+    provider_message_id: Mapped[Optional[str]] = mapped_column(String(200))
+    error: Mapped[Optional[str]] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
 
 class Recommendation(Base):
     __tablename__ = "recommendations"
@@ -278,9 +375,148 @@ class EventIn(BaseModel):
         if value is not None and start is not None and value < start:
             raise ValueError("end_at must be at or after start_at")
         return value
+
+
+class ScheduleOptimizeBody(BaseModel):
+    constraints: Optional[dict[str, Any]] = None
 class ORM(BaseModel): model_config = ConfigDict(from_attributes=True)
 class FarmOut(ORM): id: str; farmer_id: str; farm_name: str; location: str; village: str; district: str; state: str; latitude: Optional[float]; longitude: Optional[float]; total_area: float; area_unit: str; created_at: datetime; updated_at: datetime
-class FieldOut(ORM): id: str; farm_id: str; field_name: str; crop_type: str; soil_type: str; area: float; area_unit: str; planting_date: Optional[date]; irrigation_type: str
+class FieldOut(ORM): id: str; farm_id: str; field_name: str; crop_type: str; soil_type: str; area: float; area_unit: str; planting_date: Optional[date]; growth_stage: Optional[str]; flow_rate_lph: Optional[float]; irrigation_type: str; created_at: datetime
+
+
+class FieldThresholdIn(BaseModel):
+    min_moisture: Optional[float] = PydField(default=None, ge=0, le=100)
+    max_moisture: Optional[float] = PydField(default=None, ge=0, le=100)
+    critical_moisture: Optional[float] = PydField(default=None, ge=0, le=100)
+    ml_irrigation_probability_threshold: Optional[float] = PydField(default=None, ge=0, le=1)
+    sensor_staleness_minutes: Optional[int] = PydField(default=None, gt=0)
+    rapid_decline_threshold_ppm: Optional[float] = PydField(default=None, gt=0)
+    min_temperature: Optional[float] = PydField(default=None)
+    max_temperature: Optional[float] = PydField(default=None)
+
+    @field_validator("max_moisture")
+    @classmethod
+    def validate_moisture_range(cls, v, info):
+        if v is not None:
+            min_m = info.data.get("min_moisture")
+            if min_m is not None and v <= min_m:
+                raise ValueError("max_moisture must be greater than min_moisture")
+        return v
+
+    @field_validator("critical_moisture")
+    @classmethod
+    def validate_critical_moisture(cls, v, info):
+        if v is not None:
+            min_m = info.data.get("min_moisture")
+            if min_m is not None and v > min_m:
+                raise ValueError("critical_moisture must be at or below min_moisture")
+        return v
+
+    @field_validator("max_temperature")
+    @classmethod
+    def validate_temperature_range(cls, v, info):
+        if v is not None:
+            min_t = info.data.get("min_temperature")
+            if min_t is not None and v <= min_t:
+                raise ValueError("max_temperature must be greater than min_temperature")
+        return v
+
+
+class FieldThresholdOut(ORM):
+    id: str
+    field_id: str
+    min_moisture: Optional[float]
+    max_moisture: Optional[float]
+    critical_moisture: Optional[float]
+    ml_irrigation_probability_threshold: Optional[float]
+    sensor_staleness_minutes: Optional[int]
+    rapid_decline_threshold_ppm: Optional[float]
+    min_temperature: Optional[float]
+    max_temperature: Optional[float]
+    created_at: datetime
+    updated_at: datetime
+
+
+class NotificationOut(ORM):
+    id: str
+    user_id: str
+    title: str
+    body: str
+    channel: str
+    type: str
+    priority: str
+    data: Optional[str]
+    read: bool
+    resolved: bool
+    resolved_at: Optional[datetime]
+    created_at: datetime
+
+
+# --- Notification delivery / preference models ---
+
+class PushSubscriptionIn(BaseModel):
+    endpoint: str = PydField(min_length=1)
+    p256dh: str = PydField(min_length=1)
+    auth: str = PydField(min_length=1)
+
+
+class PushSubscriptionOut(ORM):
+    id: str
+    user_id: str
+    endpoint: str
+    p256dh: str
+    auth: str
+    created_at: datetime
+
+
+class NotificationPreferenceIn(BaseModel):
+    email_enabled: Optional[bool] = None
+    sms_enabled: Optional[bool] = None
+    webpush_enabled: Optional[bool] = None
+    in_app_enabled: Optional[bool] = None
+    irrigation_alerts: Optional[bool] = None
+    weather_alerts: Optional[bool] = None
+    threshold_alerts: Optional[bool] = None
+
+
+class NotificationPreferenceOut(ORM):
+    id: str
+    user_id: str
+    email_enabled: bool
+    sms_enabled: bool
+    webpush_enabled: bool
+    in_app_enabled: bool
+    irrigation_alerts: bool
+    weather_alerts: bool
+    threshold_alerts: bool
+    updated_at: datetime
+
+
+class NotificationDeliveryOut(ORM):
+    id: str
+    notification_id: str
+    channel: str
+    status: str
+    provider_message_id: Optional[str]
+    error: Optional[str]
+    attempts: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TestNotificationIn(BaseModel):
+    channels: Optional[list[str]] = None
+    title: str = PydField(default="FarmVeda test alert")
+    body: str = PydField(default="This is a test notification from FarmVeda.")
+
+
+class FieldReportRequest(BaseModel):
+    field_id: str
+    format: str = PydField(default="csv", pattern="^(csv|pdf)$")
+    from_date: Optional[date] = None
+    to_date: Optional[date] = None
+
+
 class SensorOut(ORM): id: str; sensor_code: str; farm_id: str; field_id: str; sensor_name: str; sensor_type: str; installation_date: Optional[date]; installation_location: str; status: str; last_seen: Optional[datetime]; created_at: datetime
 
 pwd = CryptContext(schemes=["argon2"], deprecated="auto")
@@ -403,6 +639,556 @@ def update_field(field_id:str,data:FieldIn,db:Session=Depends(get_db),user:User=
 @app.delete("/api/v1/fields/{field_id}",status_code=204)
 def delete_field(field_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):db.delete(owned_field(db,field_id,user));commit(db)
 
+
+# --- Field Threshold Endpoints ---
+
+def _default_thresholds(crop_type: str) -> dict:
+    thresholds = settings.thresholds()
+    min_moist = thresholds.get(crop_type.lower(), thresholds.get("default", 35))
+    return {
+        "min_moisture": min_moist,
+        "max_moisture": min(min_moist + 30.0, 100.0),
+        "critical_moisture": max(min_moist - 10.0, 0.0),
+        "ml_irrigation_probability_threshold": 0.5,
+        "sensor_staleness_minutes": 120,
+        "rapid_decline_threshold_ppm": 10.0,
+        "min_temperature": None,
+        "max_temperature": None,
+    }
+
+
+@app.get("/api/v1/farms/{farm_id}/fields/{field_id}/thresholds",response_model=FieldThresholdOut)
+def get_field_thresholds(farm_id:str,field_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    """Retrieve alert thresholds for a specific field."""
+    owned_farm(db,farm_id,user)
+    field=owned_field(db,field_id,user)
+    thr=db.scalar(select(FieldThreshold).where(FieldThreshold.field_id==field_id))
+    if not thr: raise HTTPException(404,"Thresholds not found for this field")
+    return thr
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/thresholds",response_model=FieldThresholdOut,status_code=201)
+def create_field_thresholds(farm_id:str,field_id:str,data:FieldThresholdIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    """Create alert thresholds for a field. Prevents duplicate threshold records."""
+    owned_farm(db,farm_id,user)
+    field=owned_field(db,field_id,user)
+    existing=db.scalar(select(FieldThreshold).where(FieldThreshold.field_id==field_id))
+    if existing: raise HTTPException(409,"Thresholds already exist for this field")
+    values=data.model_dump(exclude_unset=True)
+    defaults=_default_thresholds(field.crop_type)
+    for k,v in defaults.items():
+        values.setdefault(k,v)
+    obj=FieldThreshold(field_id=field_id,**values)
+    db.add(obj);commit(db)
+    return obj
+
+
+@app.put("/api/v1/farms/{farm_id}/fields/{field_id}/thresholds",response_model=FieldThresholdOut)
+def update_field_thresholds(farm_id:str,field_id:str,data:FieldThresholdIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    """Update alert thresholds for a field."""
+    owned_farm(db,farm_id,user)
+    field=owned_field(db,field_id,user)
+    thr=db.scalar(select(FieldThreshold).where(FieldThreshold.field_id==field_id))
+    if not thr: raise HTTPException(404,"Thresholds not found for this field")
+    values=data.model_dump(exclude_unset=True)
+    for k,v in values.items():setattr(thr,k,v)
+    commit(db)
+    return thr
+
+
+@app.delete("/api/v1/farms/{farm_id}/fields/{field_id}/thresholds",status_code=204)
+def reset_field_thresholds(farm_id:str,field_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    """Reset thresholds to defaults for a field."""
+    owned_farm(db,farm_id,user)
+    field=owned_field(db,field_id,user)
+    thr=db.scalar(select(FieldThreshold).where(FieldThreshold.field_id==field_id))
+    if not thr: raise HTTPException(404,"Thresholds not found for this field")
+    defaults=_default_thresholds(field.crop_type)
+    for k,v in defaults.items():setattr(thr,k,v)
+    commit(db)
+
+
+@app.get("/api/v1/farms/{farm_id}/fields/thresholds",response_model=list[FieldThresholdOut])
+def list_farm_field_thresholds(farm_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    """Retrieve thresholds for all fields in a farm."""
+    owned_farm(db,farm_id,user)
+    return list(db.scalars(select(FieldThreshold).join(Field).where(Field.farm_id==farm_id).order_by(FieldThreshold.created_at)))
+
+
+# --- Alert Retrieval Endpoints ---
+
+@app.get("/api/v1/farms/{farm_id}/fields/{field_id}/alerts",response_model=list[NotificationOut])
+def list_field_alerts(
+    farm_id:str,
+    field_id:str,
+    db:Session=Depends(get_db),
+    user:User=Depends(current_user),
+    include_resolved:bool=False,
+    limit:int=Query(100,ge=1,le=500),
+    offset:int=Query(0,ge=0),
+):
+    """Retrieve alerts for a specific field. Requires farm and field ownership."""
+    owned_farm(db,farm_id,user)
+    field=owned_field(db,field_id,user)
+    if field.farm_id != farm_id:
+        raise HTTPException(404,"Field not found in this farm")
+    q=select(Notification).where(Notification.user_id==user.id)
+    if not include_resolved:
+        q=q.where(Notification.resolved==False)  # noqa: E712
+    q=q.order_by(Notification.created_at.desc()).offset(offset).limit(limit)
+    all_alerts=list(db.scalars(q))
+    # Filter by field_id stored in the JSON data column
+    import json as _json
+    filtered=[]
+    for n in all_alerts:
+        try:
+            data=_json.loads(n.data or "{}")
+        except Exception:
+            data={}
+        if data.get("field_id")==field_id:
+            filtered.append(n)
+    return filtered
+
+
+@app.get("/api/v1/farms/{farm_id}/alerts",response_model=list[NotificationOut])
+def list_farm_alerts(
+    farm_id:str,
+    db:Session=Depends(get_db),
+    user:User=Depends(current_user),
+    include_resolved:bool=False,
+    limit:int=Query(100,ge=1,le=500),
+    offset:int=Query(0,ge=0),
+):
+    """Retrieve alerts for all fields in a farm. Requires farm ownership."""
+    owned_farm(db,farm_id,user)
+    q=select(Notification).where(Notification.user_id==user.id)
+    if not include_resolved:
+        q=q.where(Notification.resolved==False)  # noqa: E712
+    q=q.order_by(Notification.created_at.desc()).offset(offset).limit(limit)
+    return list(db.scalars(q))
+
+
+@app.patch("/api/v1/notifications/{notification_id}/read",response_model=NotificationOut)
+def mark_notification_read(
+    notification_id:str,
+    db:Session=Depends(get_db),
+    user:User=Depends(current_user),
+):
+    """Mark a notification as read. Requires ownership."""
+    n=db.scalar(select(Notification).where(Notification.id==notification_id,Notification.user_id==user.id))
+    if not n:raise HTTPException(404,"Notification not found")
+    n.read=True
+    commit(db)
+    return n
+
+
+@app.get("/api/v1/notifications/unread-count")
+def get_unread_alert_count(
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Retrieve the count of unread, unresolved alerts for the current user."""
+    count = db.scalar(
+        select(func.count(Notification.id)).where(
+            Notification.user_id == user.id,
+            Notification.read == False,  # noqa: E712
+            Notification.resolved == False,  # noqa: E712
+        )
+    ) or 0
+    return {"unread_count": count}
+
+
+@app.get("/api/v1/alerts", response_model=list[NotificationOut])
+def list_user_alerts(
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+    include_resolved: bool = False,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    """Retrieve all alerts for the current user across all farms."""
+    q = select(Notification).where(Notification.user_id == user.id)
+    if not include_resolved:
+        q = q.where(Notification.resolved == False)  # noqa: E712
+    q = q.order_by(Notification.created_at.desc()).offset(offset).limit(limit)
+    return list(db.scalars(q))
+
+
+@app.get("/api/v1/farms/{farm_id}/alerts/summary")
+def get_farm_alerts_summary(
+    farm_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Get alert summary statistics for a farm."""
+    from app.main import Field, select
+    
+    farm = owned_farm(db, farm_id, user)
+    fields = list(db.scalars(select(Field).where(Field.farm_id == farm_id)))
+    
+    summary = {
+        "farm_id": farm_id,
+        "farm_name": farm.farm_name,
+        "total_fields": len(fields),
+        "fields_with_alerts": 0,
+        "alerts_by_type": {},
+        "alerts_by_priority": {"low": 0, "normal": 0, "high": 0, "urgent": 0},
+        "unread_count": 0,
+        "resolved_count": 0,
+    }
+    
+    for field in fields:
+        # Get alerts for this field
+        q = select(Notification).where(Notification.user_id == user.id)
+        alerts = list(db.scalars(q))
+        import json as _json
+        field_alerts = []
+        for n in alerts:
+            try:
+                data = _json.loads(n.data or "{}")
+            except Exception:
+                data = {}
+            if data.get("field_id") == field.id:
+                field_alerts.append(n)
+        
+        if field_alerts:
+            summary["fields_with_alerts"] += 1
+            for alert in field_alerts:
+                # By type
+                alert_type = alert.type
+                summary["alerts_by_type"][alert_type] = summary["alerts_by_type"].get(alert_type, 0) + 1
+                
+                # By priority
+                priority = alert.priority
+                if priority in summary["alerts_by_priority"]:
+                    summary["alerts_by_priority"][priority] += 1
+                
+                # Unread/resolved counts
+                if not alert.read and not alert.resolved:
+                    summary["unread_count"] += 1
+                if alert.resolved:
+                    summary["resolved_count"] += 1
+    
+    return summary
+
+
+@app.get("/api/v1/farms/{farm_id}/alerts/unread-count")
+def get_farm_unread_alert_count(
+    farm_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Get unread alert count for a specific farm."""
+    from app.main import Field, select
+    
+    farm = owned_farm(db, farm_id, user)
+    fields = list(db.scalars(select(Field).where(Field.farm_id == farm_id)))
+    field_ids = [f.id for f in fields]
+    
+    if not field_ids:
+        return {"farm_id": farm_id, "unread_count": 0}
+    
+    # Get all user alerts and filter by field_id in data
+    q = select(Notification).where(
+        Notification.user_id == user.id,
+        Notification.read == False,  # noqa: E712
+        Notification.resolved == False,  # noqa: E712
+    )
+    alerts = list(db.scalars(q))
+    
+    import json as _json
+    count = 0
+    for n in alerts:
+        try:
+            data = _json.loads(n.data or "{}")
+        except Exception:
+            data = {}
+        if data.get("field_id") in field_ids:
+            count += 1
+    
+    return {"farm_id": farm_id, "unread_count": count}
+
+
+# --- Notification Delivery & Preference Endpoints ---
+
+
+@app.post("/api/v1/notifications/push-subscriptions", response_model=PushSubscriptionOut, status_code=201)
+def subscribe_push(data: PushSubscriptionIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Register a browser Push subscription (VAPID) for the current user."""
+    existing = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+    if existing:
+        existing.p256dh = data.p256dh
+        existing.auth = data.auth
+        commit(db)
+        return existing
+    sub = PushSubscription(user_id=user.id, endpoint=data.endpoint, p256dh=data.p256dh, auth=data.auth)
+    db.add(sub)
+    commit(db)
+    return sub
+
+
+@app.delete("/api/v1/notifications/push-subscriptions/{endpoint}", status_code=204)
+def unsubscribe_push(endpoint: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Remove a push subscription for the current user."""
+    sub = db.scalar(select(PushSubscription).where(PushSubscription.user_id == user.id, PushSubscription.endpoint == endpoint))
+    if not sub:
+        raise HTTPException(404, "Push subscription not found")
+    db.delete(sub)
+    commit(db)
+
+
+@app.get("/api/v1/notifications/push-subscriptions", response_model=list[PushSubscriptionOut])
+def list_push_subscriptions(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return list(db.scalars(select(PushSubscription).where(PushSubscription.user_id == user.id)))
+
+
+@app.get("/api/v1/notifications/vapid-public-key")
+def get_vapid_public_key():
+    """Return the VAPID public key used to subscribe the browser to push notifications."""
+    return {"public_key": settings.vapid_public_key}
+
+
+@app.get("/api/v1/notifications/preferences", response_model=NotificationPreferenceOut)
+def get_notification_preferences(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    prefs = db.scalar(select(NotificationPreference).where(NotificationPreference.user_id == user.id))
+    if not prefs:
+        prefs = NotificationPreference(user_id=user.id)
+        db.add(prefs)
+        commit(db)
+    return prefs
+
+
+@app.patch("/api/v1/notifications/preferences", response_model=NotificationPreferenceOut)
+def update_notification_preferences(data: NotificationPreferenceIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    prefs = db.scalar(select(NotificationPreference).where(NotificationPreference.user_id == user.id))
+    if not prefs:
+        prefs = NotificationPreference(user_id=user.id)
+        db.add(prefs)
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(prefs, k, v)
+    commit(db)
+    return prefs
+
+
+@app.post("/api/v1/notifications/test", response_model=list[NotificationDeliveryOut])
+def send_test_notification(data: TestNotificationIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Send a test notification across the requested channels."""
+    from app.services.notification.delivery import (
+        CHANNEL_EMAIL,
+        CHANNEL_IN_APP,
+        CHANNEL_SMS,
+        CHANNEL_WEB_PUSH,
+        deliver_notification,
+    )
+    channels = data.channels or [CHANNEL_IN_APP, CHANNEL_WEB_PUSH]
+    notification = Notification(
+        id=str(uuid4()),
+        user_id=user.id,
+        title=data.title,
+        body=data.body,
+        channel=CHANNEL_IN_APP,
+        type="test",
+        priority="normal",
+        data=json.dumps({}),
+        read=False,
+        resolved=False,
+    )
+    db.add(notification)
+    db.flush()
+    results = deliver_notification(db, notification, user, channels)
+    deliveries = []
+    for res in results:
+        row = db.scalar(
+            select(NotificationDelivery)
+            .where(
+                NotificationDelivery.notification_id == notification.id,
+                NotificationDelivery.channel == res.channel,
+            )
+            .order_by(NotificationDelivery.created_at.desc())
+        )
+        if row:
+            deliveries.append(row)
+    return deliveries
+
+
+@app.get("/api/v1/notifications/{notification_id}/deliveries", response_model=list[NotificationDeliveryOut])
+def list_notification_deliveries(notification_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    n = db.scalar(select(Notification).where(Notification.id == notification_id, Notification.user_id == user.id))
+    if not n:
+        raise HTTPException(404, "Notification not found")
+    return list(db.scalars(select(NotificationDelivery).where(NotificationDelivery.notification_id == notification_id).order_by(NotificationDelivery.created_at.desc())))
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/alerts/evaluate", response_model=dict[str, Any])
+def evaluate_field_alerts_endpoint(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Manually trigger rule-based + ML alert evaluation for a field."""
+    from app.services.alert_engine import evaluate_from_latest_ml_inference
+
+    owned_farm(db, farm_id, user)
+    field = owned_field(db, field_id, user)
+    result = evaluate_from_latest_ml_inference(db, field_id, user.id, field.farm_id)
+    commit(db)
+    return {
+        "field_id": result.field_id,
+        "alerts_triggered": [c.alert_type for c in result.alerts_triggered],
+        "conditions_checked": result.conditions_checked,
+        "errors": result.errors,
+    }
+
+
+@app.post("/api/v1/farms/{farm_id}/alerts/evaluate-all", response_model=dict[str, Any])
+def evaluate_farm_alerts_endpoint(farm_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Manually trigger rule-based + ML alert evaluation for all fields in a farm."""
+    from app.services.alert_engine import evaluate_from_latest_ml_inference
+    from app.main import Field, select
+
+    farm = owned_farm(db, farm_id, user)
+    fields = list(db.scalars(select(Field).where(Field.farm_id == farm_id)))
+    
+    results = []
+    for field in fields:
+        result = evaluate_from_latest_ml_inference(db, field.id, user.id, farm_id)
+        results.append({
+            "field_id": field.id,
+            "field_name": field.field_name,
+            "alerts_triggered": [c.alert_type for c in result.alerts_triggered],
+            "conditions_checked": result.conditions_checked,
+            "errors": result.errors,
+        })
+    
+    commit(db)
+    return {
+        "farm_id": farm_id,
+        "fields_evaluated": len(results),
+        "results": results,
+    }
+
+
+@app.post("/api/v1/admin/alerts/evaluate-all", response_model=dict[str, Any])
+def evaluate_all_alerts_endpoint(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Admin endpoint: trigger alert evaluation for all fields across all farms.
+    
+    Intended for background workers / cron jobs to periodically evaluate
+    alert conditions that may change without new sensor data (e.g., staleness).
+    """
+    from app.services.alert_engine import evaluate_field_alerts
+    from app.main import Field, Farm, User as UserModel, select
+
+    # Admin check - in production, add proper role-based access control
+    # For now, allow any authenticated user to trigger (but they only see their own farms)
+    farms = list(db.scalars(select(Farm).where(Farm.farmer_id == user.id)))
+    
+    all_results = []
+    for farm in farms:
+        fields = list(db.scalars(select(Field).where(Field.farm_id == farm.id)))
+        for field in fields:
+            # Use evaluate_field_alerts directly (without ML inference) for periodic checks
+            result = evaluate_field_alerts(
+                db=db,
+                field_id=field.id,
+                user_id=user.id,
+                farm_id=farm.id,
+                reference_time=datetime.now(timezone.utc),
+                ml_probability=None,
+            )
+            all_results.append({
+                "farm_id": farm.id,
+                "farm_name": farm.farm_name,
+                "field_id": field.id,
+                "field_name": field.field_name,
+                "alerts_triggered": [c.alert_type for c in result.alerts_triggered],
+                "conditions_checked": result.conditions_checked,
+                "errors": result.errors,
+            })
+    
+    commit(db)
+    return {
+        "farms_evaluated": len(farms),
+        "total_fields_evaluated": len(all_results),
+        "results": all_results,
+    }
+
+
+# --- Field Report Endpoints ---
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/reports")
+def generate_field_report(farm_id: str, field_id: str, data: FieldReportRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Generate a downloadable field report (CSV or PDF)."""
+    owned_farm(db, farm_id, user)
+    field = owned_field(db, field_id, user)
+
+    q = select(SensorReading).where(SensorReading.field_id == field_id)
+    if data.from_date:
+        q = q.where(SensorReading.recorded_at >= data.from_date)
+    if data.to_date:
+        q = q.where(SensorReading.recorded_at <= data.to_date)
+    readings = list(db.scalars(q.order_by(SensorReading.recorded_at.desc()).limit(500)))
+
+    filename = f"field_report_{field_id}"
+
+    if data.format == "csv":
+        import csv as _csv
+        import io as _io
+        buf = _io.StringIO()
+        writer = _csv.writer(buf)
+        writer.writerow(["recorded_at", "sensor_id", "soil_moisture", "temperature", "humidity", "rainfall", "irrigation_status", "quality_status"])
+        for r in readings:
+            writer.writerow([r.recorded_at.isoformat(), r.sensor_id, r.soil_moisture, r.temperature, r.humidity, r.rainfall, r.irrigation_status, r.quality_status])
+        content = buf.getvalue().encode("utf-8")
+        return StreamingResponse(
+            _io.BytesIO(content),
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'},
+        )
+
+    # PDF via reportlab (graceful 500 if unavailable)
+    try:
+        from reportlab.lib import colors  # type: ignore
+        from reportlab.lib.pagesizes import letter  # type: ignore
+        from reportlab.lib.styles import getSampleStyleSheet  # type: ignore
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle  # type: ignore
+    except Exception as exc:
+        raise HTTPException(500, f"PDF generation not available: {exc}")
+    import io as _io
+    buf = _io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter)
+    styles = getSampleStyleSheet()
+    elements = []
+    elements.append(Paragraph(f"Field Report: {field.field_name}", styles["Title"]))
+    elements.append(Spacer(1, 12))
+    elements.append(Paragraph(f"Farm: {field.farm.farm_name if field.farm else ''}", styles["Normal"]))
+    elements.append(Paragraph(f"Crop: {field.crop_type} | Area: {field.area} {field.area_unit}", styles["Normal"]))
+    elements.append(Paragraph(f"Generated: {datetime.now(timezone.utc).isoformat()}", styles["Normal"]))
+    elements.append(Spacer(1, 18))
+    elements.append(Paragraph("Recent Sensor Readings", styles["Heading2"]))
+    table_data = [["Recorded At", "Soil Moisture %", "Temp C", "Humidity %", "Rainfall mm", "Quality"]]
+    for r in readings[:50]:
+        table_data.append([
+            r.recorded_at.isoformat(),
+            f"{r.soil_moisture:.1f}" if r.soil_moisture is not None else "-",
+            f"{r.temperature:.1f}" if r.temperature is not None else "-",
+            f"{r.humidity:.1f}" if r.humidity is not None else "-",
+            f"{r.rainfall:.1f}" if r.rainfall is not None else "-",
+            r.quality_status or "valid",
+        ])
+    table = Table(table_data, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2E8B57")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+    ]))
+    elements.append(table)
+    doc.build(elements)
+    content = buf.getvalue()
+    return StreamingResponse(
+        _io.BytesIO(content),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}.pdf"'},
+    )
+
+
 @app.post("/api/v1/sensors",response_model=SensorOut,status_code=201)
 def create_sensor(data:SensorIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
     farm=owned_farm(db,data.farm_id,user);field=owned_field(db,data.field_id,user)
@@ -461,7 +1247,24 @@ def ingest_one(data:ReadingIn,db:Session,user:User)->dict[str,Any]:
 
 @app.post("/api/v1/ingestion/readings",status_code=201)
 def ingest(data:ReadingIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
-    try:result=ingest_one(data,db,user);commit(db);return result
+    try:
+        result=ingest_one(data,db,user);commit(db)
+        # --- Alert integration: evaluate thresholds after sensor ingestion ---
+        try:
+            from app.services.alert_engine import evaluate_field_alerts
+            sensor=db.scalar(select(Sensor).where(Sensor.id==result["sensor_id"]))
+            if sensor:
+                evaluate_field_alerts(
+                    db=db,
+                    field_id=result["field_id"],
+                    user_id=user.id,
+                    farm_id=result["farm_id"],
+                    reference_time=result["recorded_at"],
+                )
+                commit(db)
+        except Exception as exc:
+            log.warning(f"Alert evaluation after ingestion failed for field {result.get('field_id')}: {exc}")
+        return result
     except ValueError as e:db.rollback();log.warning("Rejected reading %s: %s",data.sensor_code,e);raise HTTPException(422,str(e))
     except IntegrityError as e:
         db.rollback()
@@ -546,18 +1349,28 @@ def field_summary(field_id:str,period:str="7d",db:Session=Depends(get_db),user:U
     row=db.execute(select(func.avg(SensorReading.soil_moisture),func.min(SensorReading.soil_moisture),func.max(SensorReading.soil_moisture),func.avg(SensorReading.temperature),func.avg(SensorReading.humidity),func.sum(SensorReading.rainfall),func.count(SensorReading.id),func.max(SensorReading.recorded_at)).where(SensorReading.field_id==field_id,SensorReading.recorded_at>=start,SensorReading.recorded_at<=end)).one()
     return dict(zip(["average_moisture","minimum_moisture","maximum_moisture","average_temperature","average_humidity","total_rainfall","number_of_readings","last_updated"],row))
 
-async def weather_call(farm:Farm,forecast:bool,days:int=5)->dict[str,Any]:
+async def weather_call(farm:Farm,forecast:bool,days:int=5,override_lat:Optional[float]=None,override_lon:Optional[float]=None)->dict[str,Any]:
     provider=settings.weather_provider.lower()
-    if farm.latitude is None or farm.longitude is None:raise HTTPException(422,"Farm coordinates are required for weather")
+    if provider=="enabled":
+        # Auto-select based on configured API keys
+        if settings.openweather_api_key:
+            provider="openweathermap"
+        elif settings.tomorrow_api_key:
+            provider="tomorrow"
+        else:
+            return {"provider": "none", "data_status": "no_provider", "hint": "No weather API key configured. Set OPENWEATHER_API_KEY or TOMORROW_API_KEY."}
+    lat=override_lat if override_lat is not None else farm.latitude
+    lon=override_lon if override_lon is not None else farm.longitude
+    if lat is None or lon is None: return {"provider": "none", "data_status": "no_coordinates", "hint": "Add coordinates for accurate weather or pass latitude/longitude query params"}
     if provider=="openweathermap":
         if not settings.openweather_api_key:raise HTTPException(503,"OpenWeatherMap API key is not configured")
         endpoint="https://api.openweathermap.org/data/2.5/forecast" if forecast else "https://api.openweathermap.org/data/2.5/weather"
-        params={"lat":farm.latitude,"lon":farm.longitude,"appid":settings.openweather_api_key,"units":"metric"}
+        params={"lat":lat,"lon":lon,"appid":settings.openweather_api_key,"units":"metric"}
         if forecast:params["cnt"]=str(min(days*8,40))
     elif provider=="tomorrow":
         if not settings.tomorrow_api_key:raise HTTPException(503,"Tomorrow.io API key is not configured")
         endpoint="https://api.tomorrow.io/v4/weather/forecast" if forecast else "https://api.tomorrow.io/v4/weather/realtime"
-        params={"location":f"{farm.latitude},{farm.longitude}","apikey":settings.tomorrow_api_key,"timesteps":"1d" if forecast else "current"}
+        params={"location":f"{lat},{lon}","apikey":settings.tomorrow_api_key,"timesteps":"1d" if forecast else "current"}
     else:raise HTTPException(503,"Configured weather provider is unsupported")
     try:
         async with httpx.AsyncClient(timeout=8) as client:
@@ -575,16 +1388,16 @@ async def cached_weather(farm:Farm,db:Session):
     if record and record.observed_at>=datetime.now(timezone.utc)-timedelta(hours=3):return {"provider":record.provider,"data_status":"cached","observed_at":record.observed_at,"data":json.loads(record.payload)}
     raise HTTPException(503,"Weather is currently unavailable and no recent cached snapshot exists")
 @app.get("/api/v1/weather/current")
-async def weather_current(farm_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):
+async def weather_current(farm_id:str,latitude:Optional[float]=Query(None,ge=-90,le=90),longitude:Optional[float]=Query(None,ge=-180,le=180),db:Session=Depends(get_db),user:User=Depends(current_user)):
     farm=owned_farm(db,farm_id,user)
-    try:return await weather_call(farm,False)
+    try:return await weather_call(farm,False,override_lat=latitude,override_lon=longitude)
     except HTTPException as e:
         if e.status_code==422:raise
         return await cached_weather(farm,db)
 @app.get("/api/v1/weather/forecast")
-async def weather_forecast(farm_id:str,days:int=Query(5,ge=1,le=5),db:Session=Depends(get_db),user:User=Depends(current_user)):
+async def weather_forecast(farm_id:str,days:int=Query(5,ge=1,le=5),latitude:Optional[float]=Query(None,ge=-90,le=90),longitude:Optional[float]=Query(None,ge=-180,le=180),db:Session=Depends(get_db),user:User=Depends(current_user)):
     farm=owned_farm(db,farm_id,user)
-    try:return await weather_call(farm,True,days)
+    try:return await weather_call(farm,True,days,override_lat=latitude,override_lon=longitude)
     except HTTPException as e:
         if e.status_code==422:raise
         return await cached_weather(farm,db)
@@ -617,6 +1430,538 @@ def recommendation(field_id:str,db:Session=Depends(get_db),user:User=Depends(cur
         high_temp=latest.temperature is not None and latest.temperature>=35
         result={**base,"irrigation_recommended":bool(dry and not delay),"priority":"high" if dry and not delay else "normal","current_soil_moisture":latest.soil_moisture,"threshold":threshold,"reason":f"{'Current or projected' if predicted_dry and not current_dry else 'Current'} soil moisture is below the configured {field.crop_type} threshold ({threshold}%)." if dry else f"Current and projected moisture are at or above the configured {field.crop_type} threshold ({threshold}%).","weather_consideration":"Recent rainfall suggests delaying irrigation." if delay else "No significant recent rainfall recorded; live forecast is not configured.","recommended_action":"Delay irrigation and monitor soil moisture." if delay else "Consider irrigating the field and review again after watering." if dry else "Irrigation is not currently required.","high_temperature_warning":high_temp,"water_management_note":"Crop-specific moisture thresholds are configurable; recommendation is advisory only."}
     return result
+# --- Missing Irrigation Recommendation Endpoints ---
+
+class SimulateIn(BaseModel):
+    # Critical features required for ML inference (matching ML_FEATURES)
+    soil_moisture: float = PydField(ge=0, le=100)
+    moisture_change_1h: float = PydField(ge=-100, le=100)
+    moisture_change_6h: float = PydField(ge=-100, le=100)
+    moisture_change_24h: float = PydField(ge=-100, le=100)
+    # Weather features (optional - ML handles NaN natively)
+    weather_temp: Optional[float] = PydField(default=None, ge=-50, le=70)
+    weather_humidity: Optional[float] = PydField(default=None, ge=0, le=100)
+    weather_pressure: Optional[float] = PydField(default=None, ge=800, le=1200)
+    weather_wind_speed: Optional[float] = PydField(default=None, ge=0, le=200)
+    weather_rain: Optional[float] = PydField(default=None, ge=0, le=500)
+    # Irrigation history features (optional)
+    hours_since_last_irrigation: Optional[float] = PydField(default=None, ge=0, le=168)
+    irrigation_minutes_past_24h: Optional[float] = PydField(default=None, ge=0, le=1440)
+    # Cyclical time features (optional - computed from hour/day if provided)
+    hour_of_day: Optional[int] = PydField(default=None, ge=0, le=23)
+    day_of_week: Optional[int] = PydField(default=None, ge=0, le=6)
+    crop_type: Optional[str] = PydField(default=None, min_length=1, max_length=80)
+    crop_growth_stage: Optional[str] = PydField(default=None, min_length=1, max_length=40)
+
+@app.post("/api/v1/irrigation-recommendation/simulate")
+def simulate_recommendation(data: SimulateIn, db: Session = Depends(get_db)):
+    """Stateless ML simulation endpoint - no database writes."""
+    import math
+    from app.main import settings
+    import pandas as pd
+    from app.services.ml_inference import _load_models, get_model_info, _validate_feature_vector, _run_classifier_inference, _run_regressor_inference
+    # Build feature vector in ML_FEATURES order
+    features = []
+    for fname in ML_FEATURES:
+        if fname == "soil_moisture":
+            features.append(data.soil_moisture)
+        elif fname == "moisture_change_1h":
+            features.append(data.moisture_change_1h)
+        elif fname == "moisture_change_6h":
+            features.append(data.moisture_change_6h)
+        elif fname == "moisture_change_24h":
+            features.append(data.moisture_change_24h)
+        elif fname == "weather_temp":
+            features.append(data.weather_temp)
+        elif fname == "weather_humidity":
+            features.append(data.weather_humidity)
+        elif fname == "weather_pressure":
+            features.append(data.weather_pressure)
+        elif fname == "weather_wind_speed":
+            features.append(data.weather_wind_speed)
+        elif fname == "weather_rain":
+            features.append(data.weather_rain)
+        elif fname == "hour_sin":
+            if data.hour_of_day is not None:
+                features.append(math.sin(2 * math.pi * data.hour_of_day / 24.0))
+            else:
+                features.append(float('nan'))
+        elif fname == "hour_cos":
+            if data.hour_of_day is not None:
+                features.append(math.cos(2 * math.pi * data.hour_of_day / 24.0))
+            else:
+                features.append(float('nan'))
+        elif fname == "weekday_sin":
+            if data.day_of_week is not None:
+                features.append(math.sin(2 * math.pi * data.day_of_week / 7.0))
+            else:
+                features.append(float('nan'))
+        elif fname == "weekday_cos":
+            if data.day_of_week is not None:
+                features.append(math.cos(2 * math.pi * data.day_of_week / 7.0))
+            else:
+                features.append(float('nan'))
+        elif fname == "hours_since_last_irrigation":
+            features.append(data.hours_since_last_irrigation)
+        elif fname == "irrigation_minutes_past_24h":
+            features.append(data.irrigation_minutes_past_24h)
+        elif fname == "crop_growth_stage":
+            if data.crop_growth_stage:
+                stage_key = data.crop_growth_stage.strip().lower()
+                stage_map = {
+                    "planting": 0.0, "sowing": 0.0,
+                    "emergence": 1.0, "seedling": 1.0,
+                    "vegetative": 2.0, "tillering": 2.0,
+                    "flowering": 3.0, "reproductive": 3.0,
+                    "fruiting": 4.0, "grain_fill": 4.0,
+                    "maturity": 5.0, "ripening": 5.0,
+                    "harvest": 6.0, "senescence": 6.0,
+                }
+                features.append(stage_map.get(stage_key, float('nan')))
+            else:
+                features.append(float('nan'))
+        else:
+            features.append(float('nan'))
+    # Check if we have all critical features
+    critical = ["soil_moisture", "moisture_change_1h", "moisture_change_6h", "moisture_change_24h"]
+    critical_idx = [ML_FEATURES.index(f) for f in critical]
+    if any(isinstance(features[i], float) and features[i] != features[i] for i in critical_idx):
+        return {
+            "simulated": True,
+            "status": "limited_data",
+            "recommendation": None,
+            "probability": None,
+            "suggested_minutes": None,
+            "reasons": ["Missing critical sensor features for ML inference"],
+        }
+    # Lazy load models
+    _load_models()
+    model_info = get_model_info()
+    if not model_info.classifier_loaded or not model_info.regressor_loaded:
+        threshold = 35
+        if data.crop_type:
+            from app.main import settings
+            threshold = settings.thresholds().get(data.crop_type.lower(), threshold)
+        dry = data.soil_moisture is not None and data.soil_moisture < threshold
+        return {
+            "simulated": True,
+            "status": "ok",
+            "recommendation": "irrigate_now" if dry else "not_needed",
+            "probability": 0.8 if dry else 0.2,
+            "suggested_minutes": max(15, min(120, int((threshold - data.soil_moisture) * 2))) if dry else 0,
+            "reasons": ["Rule-based threshold logic (ML models not loaded)"],
+            "model_version": "rule_based_v1",
+        }
+    feature_df = pd.DataFrame([features], columns=ML_FEATURES)
+    valid, errors = _validate_feature_vector(features, ML_FEATURES)
+    if not valid:
+        return {
+            "simulated": True,
+            "status": "error",
+            "recommendation": None,
+            "probability": None,
+            "suggested_minutes": None,
+            "reasons": errors,
+        }
+    prob, pred = None, False
+    try:
+        prob, pred = _run_classifier_inference(feature_df)
+    except Exception as exc:
+        log.warning(f"ML classifier inference failed: {exc}; falling back to rule-based")
+    try:
+        predicted_minutes = _run_regressor_inference(feature_df)
+    except Exception as exc:
+        log.warning(f"ML regressor inference failed: {exc}; falling back to rule-based")
+        predicted_minutes = 0
+    
+    # Rule-based fallback when ML inference is unavailable (e.g., model feature mismatch)
+    ml_available = prob is not None
+    reasons = []
+    if not ml_available:
+        threshold = 35
+        if data.crop_type:
+            threshold = settings.thresholds().get(data.crop_type.lower(), threshold)
+        dry = data.soil_moisture is not None and data.soil_moisture < threshold
+        irrigation_required = dry
+        prob = 0.8 if dry else 0.2
+        if dry:
+            predicted_minutes = max(15, min(120, int((threshold - data.soil_moisture) * 2)))
+            reasons.append(f"Rule-based threshold: soil_moisture {data.soil_moisture:.1f}% < threshold {threshold}%")
+        else:
+            predicted_minutes = 0
+            reasons.append(f"Rule-based threshold: soil_moisture {data.soil_moisture:.1f}% >= threshold {threshold}%")
+    else:
+        irrigation_required = bool(pred)
+    if prob is not None and prob >= 0.5:
+        reasons.append(f"ML classifier probability {prob:.2f} >= 0.5")
+    else:
+        reasons.append(f"ML classifier probability {prob if prob is not None else 'N/A'} < 0.5 or unavailable")
+    if data.soil_moisture is not None:
+        reasons.append(f"Soil moisture {data.soil_moisture:.1f}%")
+    if data.moisture_change_1h is not None:
+        reasons.append(f"1h moisture change {data.moisture_change_1h:+.1f}%")
+    if data.moisture_change_24h is not None:
+        reasons.append(f"24h moisture change {data.moisture_change_24h:+.1f}%")
+    if data.weather_temp is not None and data.weather_temp >= 35:
+        reasons.append(f"High temperature {data.weather_temp:.1f}°C")
+    if data.hours_since_last_irrigation is not None and data.hours_since_last_irrigation > 48:
+        reasons.append(f"No irrigation for {data.hours_since_last_irrigation:.1f} hours")
+    if data.irrigation_minutes_past_24h is not None and data.irrigation_minutes_past_24h > 0:
+        reasons.append(f"Recent irrigation {data.irrigation_minutes_past_24h:.0f} min in 24h")
+    if data.weather_rain is not None and data.weather_rain > 5:
+        reasons.append(f"Recent rainfall {data.weather_rain:.1f}mm")
+    return {
+        "simulated": True,
+        "status": "ok",
+        "recommendation": "irrigate_now" if irrigation_required else "not_needed",
+        "probability": round(prob, 4) if prob is not None else None,
+        "suggested_minutes": predicted_minutes if irrigation_required else 0,
+        "reasons": reasons,
+        "model_version": model_info.model_version,
+    }
+
+
+@app.post("/farms/{farm_id}/fields/{field_id}/irrigation-recommendation")
+def field_irrigation_recommendation_alias(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return field_irrigation_recommendation(farm_id, field_id, db, user)
+
+
+@app.get("/farms/{farm_id}/fields/{field_id}/irrigation-recommendation")
+def field_irrigation_recommendation_get_alias(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return field_irrigation_recommendation(farm_id, field_id, db, user)
+
+
+@app.get("/farms/{farm_id}/irrigation-recommendations")
+def farm_irrigation_recommendations_alias(farm_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return farm_irrigation_recommendations(farm_id, db, user)
+
+
+@app.get("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-recommendation")
+def field_irrigation_recommendation(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Field-scoped irrigation recommendation with safety override."""
+    from app.services.ml_inference import run_ml_inference
+    from app.main import SensorReading, select, func, timedelta, as_utc
+    owned_farm(db, farm_id, user)
+    field = owned_field(db, field_id, user)
+    now = datetime.now(timezone.utc)
+    latest = db.scalar(select(SensorReading).where(SensorReading.field_id == field_id).order_by(SensorReading.recorded_at.desc()))
+    ml_result = run_ml_inference(db, field_id, now)
+    safety_override = False
+    if latest and latest.soil_moisture is not None:
+        from app.main import settings
+        thresholds = settings.thresholds()
+        threshold = thresholds.get(field.crop_type.lower(), thresholds.get("default", 35))
+        if latest.soil_moisture < threshold:
+            safety_override = True
+            ml_result.irrigation_required_within_6h = True
+            ml_result.recommendation_source = "ml" if ml_result.recommendation_source == "ml" else "rule_based"
+            if ml_result.predicted_irrigation_minutes == 0 or ml_result.predicted_irrigation_minutes is None:
+                ml_result.predicted_irrigation_minutes = max(15, min(120, int((threshold - latest.soil_moisture) * 2)))
+    latest_at = as_utc(latest.recorded_at) if latest else None
+    readings_24h = db.scalar(select(func.count(SensorReading.id)).where(
+        SensorReading.field_id == field_id,
+        SensorReading.soil_moisture.is_not(None),
+        SensorReading.recorded_at >= now - timedelta(hours=24)
+    )) or 0
+    if not latest or now - latest_at > timedelta(hours=24) or latest.soil_moisture is None:
+        status = "no_recent_data"
+    elif readings_24h < 10:
+        status = "limited_data"
+    else:
+        status = "ok"
+    
+    # When no recent data, don't return stale values
+    if status == "no_recent_data":
+        current_moisture_val = None
+        rec = None
+        prob = None
+        minutes = None
+        reasons = ["No recent soil moisture data (older than 24 hours)"]
+    else:
+        current_moisture_val = latest.soil_moisture if latest else None
+        rec = "irrigate_now" if ml_result.irrigation_required_within_6h else "not_needed"
+        if ml_result.recommendation_source == "rule_based" and not safety_override and ml_result.irrigation_required_within_6h:
+            rec = "delay_irrigation"
+        prob = ml_result.irrigation_probability
+        minutes = ml_result.predicted_irrigation_minutes
+        reasons = ml_result.warnings or []
+    # --- Alert integration: evaluate threshold/ML alerts after inference ---
+    try:
+        from app.services.alert_engine import evaluate_field_alerts
+        evaluate_field_alerts(
+            db=db,
+            field_id=field_id,
+            user_id=user.id,
+            farm_id=farm_id,
+            reference_time=now,
+            ml_probability=ml_result.irrigation_probability,
+        )
+        commit(db)
+    except Exception as exc:
+        log.warning(f"Alert evaluation after ML inference failed for field {field_id}: {exc}")
+    return {
+        "field_id": field_id,
+        "field_name": field.field_name,
+        "crop_type": field.crop_type,
+        "status": status,
+        "recommendation": rec,
+        "probability": prob,
+        "suggested_minutes": minutes,
+        "current_moisture": current_moisture_val,
+        "safety_override": safety_override,
+        "fallback_method": ml_result.fallback_reason if ml_result.recommendation_source == "rule_based" else None,
+        "reasons": reasons,
+        "model_version": ml_result.model_version,
+    }
+
+
+@app.get("/api/v1/farms/{farm_id}/irrigation-recommendations")
+def farm_irrigation_recommendations(farm_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Farm-scoped multi-field irrigation recommendations."""
+    from app.main import Field, select
+    from app.services.ml_inference import run_ml_inference
+    from app.main import SensorReading, func, timedelta, as_utc
+    farm = owned_farm(db, farm_id, user)
+    fields = list(db.scalars(select(Field).where(Field.farm_id == farm_id)))
+    has_coords = farm.latitude is not None and farm.longitude is not None
+    field_results = []
+    irrigate_now_count = 0
+    no_recent_data_count = 0
+    for field in fields:
+        now = datetime.now(timezone.utc)
+        latest = db.scalar(select(SensorReading).where(SensorReading.field_id == field.id).order_by(SensorReading.recorded_at.desc()))
+        ml_result = run_ml_inference(db, field.id, now)
+        safety_override = False
+        if latest and latest.soil_moisture is not None:
+            from app.main import settings
+            thresholds = settings.thresholds()
+            threshold = thresholds.get(field.crop_type.lower(), thresholds.get("default", 35))
+            if latest.soil_moisture < threshold:
+                safety_override = True
+                ml_result.irrigation_required_within_6h = True
+                if ml_result.predicted_irrigation_minutes == 0 or ml_result.predicted_irrigation_minutes is None:
+                    ml_result.predicted_irrigation_minutes = max(15, min(120, int((threshold - latest.soil_moisture) * 2)))
+        latest_at = as_utc(latest.recorded_at) if latest else None
+        readings_24h = db.scalar(select(func.count(SensorReading.id)).where(
+            SensorReading.field_id == field.id,
+            SensorReading.soil_moisture.is_not(None),
+            SensorReading.recorded_at >= now - timedelta(hours=24)
+        )) or 0
+        if not latest or now - latest_at > timedelta(hours=24) or latest.soil_moisture is None:
+            status = "no_recent_data"
+            no_recent_data_count += 1
+        elif readings_24h < 10:
+            status = "limited_data"
+        else:
+            status = "ok"
+        
+        # When no recent data, don't return stale values
+        if status == "no_recent_data":
+            current_moisture_val = None
+            rec = None
+            prob = None
+            minutes = None
+        else:
+            current_moisture_val = latest.soil_moisture if latest else None
+            rec = "irrigate_now" if ml_result.irrigation_required_within_6h else "not_needed"
+            if ml_result.recommendation_source == "rule_based" and not safety_override and ml_result.irrigation_required_within_6h:
+                rec = "delay_irrigation"
+            prob = ml_result.irrigation_probability
+            minutes = ml_result.predicted_irrigation_minutes
+        if rec == "irrigate_now":
+            irrigate_now_count += 1
+        field_results.append({
+            "field_id": field.id,
+            "field_name": field.field_name,
+            "crop_type": field.crop_type,
+            "status": status,
+            "recommendation": rec,
+            "probability": prob,
+            "suggested_minutes": minutes,
+            "current_moisture": current_moisture_val,
+            "safety_override": safety_override,
+            "fallback_method": ml_result.fallback_reason if ml_result.recommendation_source == "rule_based" else None,
+        })
+    if irrigate_now_count > 0:
+        headline = f"{irrigate_now_count} field(s) need water today"
+    elif no_recent_data_count == len(fields):
+        headline = "No recent sensor data for any field"
+    else:
+        headline = "All fields have adequate moisture"
+    return {
+        "farm_id": farm_id,
+        "farm_name": farm.farm_name,
+        "has_coordinates": has_coords,
+        "coordinates_hint": "Add coordinates for accurate weather" if not has_coords else None,
+        "fields": field_results,
+        "summary": {
+            "total_fields": len(fields),
+            "irrigate_now_count": irrigate_now_count,
+            "no_recent_data_count": no_recent_data_count,
+            "headline": headline,
+        },
+    }
+
+
+class MLModelInfo(BaseModel):
+    name: str
+    path: str
+    type: str
+    model_version: Optional[str] = None
+    feature_names: Optional[list[str]] = None
+    trained_at: Optional[str] = None
+    validation_mae: Optional[float] = None
+    size_bytes: Optional[int] = None
+
+
+class MLCandidateResult(BaseModel):
+    name: str
+    validation_mae: Optional[float] = None
+    status: str
+    error: Optional[str] = None
+
+
+class MLTrainResponse(BaseModel):
+    trained_models: list[MLCandidateResult]
+    best_model: Optional[str] = None
+    saved_artifact: Optional[str] = None
+    config: Optional[dict[str, Any]] = None
+
+
+@app.get("/api/v1/ml/models", response_model=list[MLModelInfo])
+def list_ml_models():
+    """List available ML model artifacts with metadata."""
+    models_dir = Path(__file__).resolve().parents[2] / "ml" / "models"
+    results = []
+    if not models_dir.exists():
+        return results
+    for p in sorted(models_dir.glob("*.joblib")):
+        info = MLModelInfo(
+            name=p.stem,
+            path=str(p),
+            type="joblib",
+            size_bytes=p.stat().st_size if p.exists() else None,
+        )
+        meta_path = models_dir / f"{p.stem}_metadata.json"
+        if meta_path.exists():
+            try:
+                import json as _json
+                meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+                info.model_version = meta.get("model_version")
+                info.feature_names = meta.get("feature_names")
+                info.trained_at = meta.get("trained_at")
+            except Exception:
+                pass
+        results.append(info)
+    return results
+
+
+@app.get("/api/v1/ml/comparison", response_model=dict[str, Any])
+def ml_model_comparison():
+    """Compare trained candidate models from the last training run."""
+    state_path = Path(__file__).resolve().parents[2] / "ml" / "data" / "processed" / ".training_candidates.joblib"
+    config_path = Path(__file__).resolve().parents[2] / "ml" / "data" / "processed" / ".training_config.json"
+    if not state_path.exists() or not config_path.exists():
+        return {"status": "no_training_data", "models": [], "best_model": None}
+    import json as _json
+    try:
+        candidates = joblib.load(state_path)
+        config = _json.loads(config_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        return {"status": "error", "error": str(e), "models": [], "best_model": None}
+    models = []
+    best_name = None
+    best_mae = None
+    val_mae = config.get("validation_mae", {})
+    for name in candidates:
+        mae = val_mae.get(name)
+        models.append({"name": name, "validation_mae": mae, "status": "trained"})
+        if mae is not None and (best_mae is None or mae < best_mae):
+            best_mae = mae
+            best_name = name
+    return {"status": "ok", "models": models, "best_model": best_name, "config": config}
+
+
+class MLPredictBody(BaseModel):
+    field_id: str
+
+
+@app.post("/api/v1/ml/predict")
+def ml_predict(body: MLPredictBody, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Run ML inference for a single field and return the result."""
+    owned_field(db, body.field_id, user)
+    from app.services.ml_inference import run_ml_inference
+    result = run_ml_inference(db, body.field_id)
+    return result.to_dict()
+
+
+@app.post("/api/v1/ml/train", response_model=MLTrainResponse)
+def train_ml_models():
+    """Train candidate ML models and export the best as the production artifact."""
+    train_path = Path(__file__).resolve().parents[2] / "ml" / "training" / "train.py"
+    if not train_path.exists():
+        raise HTTPException(404, "Training script not found")
+    import subprocess, sys, json as _json
+    try:
+        proc = subprocess.run([sys.executable, str(train_path)], capture_output=True, text=True, cwd=str(train_path.parent.parent), timeout=600)
+    except subprocess.TimeoutExpired:
+        raise HTTPException(504, "Training timed out")
+    except Exception as e:
+        raise HTTPException(500, f"Training failed: {e}")
+    state_path = Path(__file__).resolve().parents[2] / "ml" / "data" / "processed" / ".training_candidates.joblib"
+    config_path = Path(__file__).resolve().parents[2] / "ml" / "data" / "processed" / ".training_config.json"
+    if not state_path.exists() or not config_path.exists():
+        return MLTrainResponse(
+            trained_models=[MLCandidateResult(name="unknown", status="failed", error="No output produced")],
+            best_model=None,
+            saved_artifact=None,
+            config=None,
+        )
+    import joblib as _joblib
+    candidates = _joblib.load(state_path)
+    config = _json.loads(config_path.read_text(encoding="utf-8"))
+    val_mae = config.get("validation_mae", {})
+    trained = []
+    best_name = None
+    best_mae = None
+    for name, model in candidates.items():
+        mae = val_mae.get(name)
+        trained.append(MLCandidateResult(name=name, validation_mae=mae, status="trained"))
+        if mae is not None and (best_mae is None or mae < best_mae):
+            best_mae = mae
+            best_name = name
+    saved_artifact = None
+    if best_name:
+        models_dir = Path(__file__).resolve().parents[2] / "ml" / "models"
+        models_dir.mkdir(parents=True, exist_ok=True)
+        dest = models_dir / "irrigation_regressor.joblib"
+        _joblib.dump(candidates[best_name], dest, compress=3)
+        saved_artifact = str(dest)
+        meta = {
+            "model_version": "2.0.0",
+            "feature_names": config.get("features", ML_FEATURES),
+            "trained_at": datetime.now(timezone.utc).isoformat(),
+            "best_model": best_name,
+            "validation_mae": best_mae,
+        }
+        (models_dir / "irrigation_metadata.json").write_text(_json.dumps(meta, indent=2), encoding="utf-8")
+    return MLTrainResponse(
+        trained_models=trained,
+        best_model=best_name,
+        saved_artifact=saved_artifact,
+        config=config,
+    )
+
+
+@app.post("/api/v1/demo/reset-scenarios")
+def reset_demo_scenarios(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Reset demo scenarios for demo user only."""
+    if user.email not in ["demo@farmveda.com", "farmveda@demo.com"]:
+        raise HTTPException(403, "This endpoint is only available for demo accounts")
+    from scripts.seed_demo_scenarios import seed_scenarios_for_user
+    result = seed_scenarios_for_user(db, user)
+    return result
+
 @app.get("/api/v1/irrigation/{field_id}/status")
 def irrigation_status(field_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):
     owned_field(db,field_id,user);latest=db.scalar(select(IrrigationEvent).where(IrrigationEvent.field_id==field_id).order_by(IrrigationEvent.start_at.desc()))
@@ -644,6 +1989,207 @@ def irrigation_history(field_id:str,db:Session=Depends(get_db),user:User=Depends
 @app.post("/api/v1/irrigation/{field_id}/events",status_code=201)
 def irrigation_event(field_id:str,data:EventIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
     owned_field(db,field_id,user);obj=IrrigationEvent(field_id=field_id,**data.model_dump(exclude_none=True));db.add(obj);commit(db);return {"event":obj,"hardware_control":False}
+
+# --- Irrigation Schedule Endpoints ---
+
+@app.get("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-schedule")
+def get_field_irrigation_schedule(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Get irrigation schedule recommendation for a field."""
+    owned_farm(db, farm_id, user)
+    owned_field(db, field_id, user)
+    from app.services.scheduling import generate_irrigation_schedule
+    result = generate_irrigation_schedule(db, field_id)
+    return result.to_dict()
+
+
+@app.get("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-schedules")
+def get_field_irrigation_schedules(farm_id: str, field_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """List persisted irrigation schedules for a field."""
+    owned_farm(db, farm_id, user)
+    owned_field(db, field_id, user)
+    from app.main import IrrigationSchedule, select
+    schedules = list(db.scalars(select(IrrigationSchedule).where(IrrigationSchedule.field_id == field_id).order_by(IrrigationSchedule.start_at)))
+    return [
+        {
+            "id": s.id,
+            "field_id": s.field_id,
+            "mode": s.mode,
+            "start_at": s.start_at.isoformat(),
+            "duration_minutes": s.duration_minutes,
+            "status": s.status,
+        }
+        for s in schedules
+    ]
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-schedule/confirm")
+def confirm_field_irrigation_schedule(farm_id: str, field_id: str, schedule_id: str = Query(...), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Confirm an irrigation schedule (farmer confirmation required)."""
+    owned_farm(db, farm_id, user)
+    owned_field(db, field_id, user)
+    from app.services.scheduling import confirm_schedule
+    try:
+        schedule = confirm_schedule(db, schedule_id, user.id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return {"id": schedule.id, "status": schedule.status}
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-schedule/cancel")
+def cancel_field_irrigation_schedule(farm_id: str, field_id: str, schedule_id: str = Query(...), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Cancel an irrigation schedule."""
+    owned_farm(db, farm_id, user)
+    owned_field(db, field_id, user)
+    from app.services.scheduling import cancel_schedule
+    try:
+        schedule = cancel_schedule(db, schedule_id, user.id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return {"id": schedule.id, "status": schedule.status}
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-schedule/complete")
+def complete_field_irrigation_schedule(
+    farm_id: str,
+    field_id: str,
+    schedule_id: str = Query(...),
+    actual_duration_minutes: Optional[int] = Query(None),
+    water_usage_liters: Optional[float] = Query(None),
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Mark an irrigation schedule as completed."""
+    owned_farm(db, farm_id, user)
+    owned_field(db, field_id, user)
+    from app.services.scheduling import complete_schedule
+    try:
+        event = complete_schedule(db, schedule_id, user.id, actual_duration_minutes, water_usage_liters)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return {
+        "event_id": event.id,
+        "schedule_id": schedule_id,
+        "status": event.status,
+        "duration_minutes": event.duration_minutes,
+        "water_usage_liters": event.water_usage_liters,
+    }
+
+
+@app.post("/api/v1/farms/{farm_id}/fields/{field_id}/irrigation-schedule/optimize")
+def optimize_field_irrigation_schedule(
+    farm_id: str,
+    field_id: str,
+    body: ScheduleOptimizeBody,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Generate an optimized, time-slotted irrigation plan for a field.
+
+    Accepts optional field-level constraints (allowed windows, max session
+    duration, buffer, water budget, lookahead horizon) and returns candidate
+    plans plus the selected best plan.
+    """
+    owned_farm(db, farm_id, user)
+    owned_field(db, field_id, user)
+    from app.services.scheduling import optimize_schedule, SchedulingConstraints
+
+    constraints = None
+    if body.constraints:
+        try:
+            windows = body.constraints.get("allowed_windows")
+            aw = None
+            if windows:
+                aw = [(time.fromisoformat(w[0]), time.fromisoformat(w[1])) for w in windows]
+            constraints = SchedulingConstraints(
+                allowed_windows=aw,
+                max_session_minutes=int(body.constraints.get("max_session_minutes", 120)),
+                buffer_minutes=int(body.constraints.get("buffer_minutes", 30)),
+                daily_water_budget_liters=body.constraints.get("daily_water_budget_liters"),
+                max_lookahead_hours=int(body.constraints.get("max_lookahead_hours", 24)),
+                prefer_early_windows=bool(body.constraints.get("prefer_early_windows", True)),
+            )
+        except Exception as e:
+            raise HTTPException(400, f"Invalid constraints: {e}")
+
+    result = optimize_schedule(db, field_id, constraints=constraints)
+    return result.to_dict()
+
+
+# --- MLflow Model Versioning & Performance Tracking ---
+# Exposes experiments, runs, metrics, params, and model versions so that model
+# performance can be versioned and compared as new seasonal data arrives.
+
+
+@app.get("/api/v1/mlflow/experiments", response_model=list[dict[str, Any]])
+def mlflow_list_experiments():
+    """List all MLflow experiments with run counts and latest run."""
+    from app.services.mlflow_tracking import list_experiments
+    try:
+        return list_experiments()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/api/v1/mlflow/experiments/{experiment_id}/runs", response_model=list[dict[str, Any]])
+def mlflow_list_runs(experiment_id: str, max_results: int = 100):
+    """List runs within an MLflow experiment, newest first."""
+    from app.services.mlflow_tracking import list_runs
+    try:
+        return list_runs(experiment_id, max_results=max_results)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/api/v1/mlflow/runs/{run_id}", response_model=dict[str, Any])
+def mlflow_get_run(run_id: str):
+    """Get full detail for a single MLflow run (metrics, params, tags, artifacts)."""
+    from app.services.mlflow_tracking import get_run
+    try:
+        run = get_run(run_id)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    if run is None:
+        raise HTTPException(404, f"Run {run_id} not found")
+    return run
+
+
+@app.get("/api/v1/mlflow/model-versions", response_model=list[dict[str, Any]])
+def mlflow_list_model_versions():
+    """List registered MLflow model versions (name, version, stage, run_id)."""
+    from app.services.mlflow_tracking import list_model_versions
+    try:
+        return list_model_versions()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/api/v1/mlflow/compare-runs", response_model=list[dict[str, Any]])
+def mlflow_compare_runs(run_ids: str = ""):
+    """Compare selected runs side by side for iterative improvement.
+
+    Pass a comma-separated list of run_ids, e.g. ?run_ids=abc,def
+    """
+    from app.services.mlflow_tracking import compare_runs
+    ids = [rid.strip() for rid in run_ids.split(",") if rid.strip()] if run_ids else []
+    if not ids:
+        raise HTTPException(400, "Provide at least one run_id via ?run_ids=...")
+    try:
+        return compare_runs(ids)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+# Alias for demo reset (non-API path)
+@app.post("/demo/reset-scenarios")
+def reset_demo_scenarios_alias(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return reset_demo_scenarios(db, user)
+
+
+# Alias for simulate endpoint (non-API path)
+@app.post("/irrigation-recommendation/simulate")
+def simulate_recommendation_alias(data: SimulateIn, db: Session = Depends(get_db)):
+    return simulate_recommendation(data, db)
+
 
 @app.on_event("startup")
 def startup():

@@ -1,0 +1,1 @@
+import sys\nlines = sys.stdin.read().splitlines()\nfor l in lines:\n  if "PASSED" in l or "FAILED" in l or "ERROR" in l:\n    print(l)

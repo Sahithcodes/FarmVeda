@@ -150,7 +150,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
       )}
 
       {/* Profile Header Hero Card - Dark Green Glassmorphism */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#10251F] via-[#17332A] to-[#0B1713] border border-[#244D3F] shadow-2xl p-6 sm:p-8 text-[#F4F8F5]">
+      <div className="fv-dark-surface relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#10251F] via-[#17332A] to-[#0B1713] border border-[#244D3F] shadow-2xl p-6 sm:p-8 text-[#F4F8F5]">
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#2E8B57]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -272,7 +272,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
         {/* Left Column: Language & Local Security Info */}
         <div className="space-y-6 lg:col-span-1">
           {/* Preferred Language Card */}
-          <div className="p-6 rounded-3xl bg-[#17332A] border border-[#244D3F] shadow-lg space-y-4">
+          <div className="fv-dark-surface p-6 rounded-3xl bg-[#17332A] border border-[#244D3F] shadow-lg space-y-4">
             <div className="flex items-center gap-2">
               <Globe className="w-5 h-5 text-[#64D995]" />
               <h3 className="text-base font-bold text-[#F4F8F5]">
@@ -310,7 +310,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
           </div>
 
           {/* Local Security & Architecture Card */}
-          <div className="p-5 rounded-3xl bg-[#10251F] text-[#F4F8F5] space-y-3 shadow-lg border border-[#244D3F]">
+          <div className="fv-dark-surface p-5 rounded-3xl bg-[#10251F] text-[#F4F8F5] space-y-3 shadow-lg border border-[#244D3F]">
             <div className="flex items-center gap-2 text-[#64D995]">
               <ShieldCheck className="w-5 h-5" />
               <h4 className="text-sm font-bold">Local Data Guarantee</h4>
@@ -326,7 +326,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
 
         {/* Right Column: User's Registered Farms */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="p-6 rounded-3xl bg-[#17332A] border border-[#244D3F] shadow-lg space-y-4">
+          <div className="fv-dark-surface p-6 rounded-3xl bg-[#17332A] border border-[#244D3F] shadow-lg space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sprout className="w-5 h-5 text-[#64D995]" />
@@ -346,9 +346,9 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {farms.map((f) => (
-                  <div
-                    key={f.id}
-                    className="p-4 rounded-2xl bg-[#10251F] border border-[#244D3F] hover:border-[#64D995]/40 space-y-2 transition-colors cursor-pointer"
+                    <div
+                      key={f.id}
+                      className="fv-dark-surface p-4 rounded-2xl bg-[#10251F] border border-[#244D3F] hover:border-[#64D995]/40 space-y-2 transition-colors cursor-pointer"
                     onClick={() => onOpenFarmDetails?.(f)}
                   >
                     <div className="flex items-start justify-between">
@@ -379,7 +379,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
       {/* Edit Profile Modal */}
       {editModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#10251F] rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#244D3F] space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="fv-dark-surface bg-[#10251F] rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#244D3F] space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[#244D3F]">
               <h3 className="text-lg font-bold text-[#F4F8F5]">
                 {t('editProfile')}
@@ -512,7 +512,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
       {/* Change Password Modal */}
       {pwdModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#10251F] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#244D3F] space-y-4">
+          <div className="fv-dark-surface bg-[#10251F] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#244D3F] space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#244D3F]">
               <h3 className="text-lg font-bold text-[#F4F8F5]">
                 {t('changePassword')}
@@ -607,7 +607,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
       {/* Logout Confirmation Modal */}
       {logoutConfirmOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#10251F] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#244D3F] text-center space-y-4">
+          <div className="fv-dark-surface bg-[#10251F] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#244D3F] text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#E45B5B]/15 border border-[#E45B5B]/30 text-[#E45B5B] flex items-center justify-center mx-auto">
               <LogOut className="w-6 h-6" />
             </div>
