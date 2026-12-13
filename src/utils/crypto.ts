@@ -6,7 +6,7 @@
  * authentication layer for frontend-only browser storage.
  */
 
-const LOCAL_DEMO_SALT = 'farmveda_demo_salt_2026_secure';
+const LOCAL_DEMO_SALT = (import.meta.env.VITE_LOCAL_DEMO_SALT as string | undefined) ?? 'farmveda_demo_salt_2026_secure';
 
 /**
  * Hash a password using SHA-256 with a local salt via Web Crypto API.
