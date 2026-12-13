@@ -11,6 +11,10 @@ import {
   Volume2,
   Globe,
   CheckCircle2,
+  ShieldAlert,
+  Clock,
+  HardDrive,
+  Info,
 } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -281,6 +285,76 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             Launch Onboarding Wizard
           </button>
+        </div>
+      </div>
+
+      {/* 4. Extended Settings */}
+      <div className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
+        <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2 mb-4">
+          <ShieldAlert className="w-5 h-5 text-[#64D995]" />
+          <span>Extended Settings</span>
+        </h3>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* Auto-backup */}
+          <div className="bg-[#10251F]/50 rounded-2xl p-5 border border-[#244D3F]/50">
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <div className="text-sm font-bold text-[#F4F8F5]">Auto-Backup</div>
+                <div className="text-[10px] text-[#A9BDB1] mt-1">Automatically back up farm data to local storage daily</div>
+              </div>
+              <button className="p-1.5 rounded text-[#64D995] hover:bg-[#17332A] transition-colors" title="Enable">
+                <Clock className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-[#A9BDB1]/70 space-y-1">
+              <div>• Last backup: <span className="text-[#F4F8F5]">Never</span></div>
+              <div>• Next backup: <span className="text-[#F4F8F5]">Tomorrow 02:00</span></div>
+              <div>• Retention: <span className="text-[#F4F8F5]">30 days</span></div>
+            </div>
+          </div>
+
+          {/* Offline storage */}
+          <div className="bg-[#10251F]/50 rounded-2xl p-5 border border-[#244D3F]/50">
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <div className="text-sm font-bold text-[#F4F8F5]">Offline Storage</div>
+                <div className="text-[10px] text-[#A9BDB1] mt-1">IndexedDB quota and cached data usage</div>
+              </div>
+              <HardDrive className="w-4 h-4 text-[#64D995]" />
+            </div>
+            <div className="text-xs text-[#A9BDB1]/70 space-y-1">
+              <div>• Used: <span className="text-[#F4F8F5]">0 B</span></div>
+              <div>• Available: <span className="text-[#F4F8F5]">Unlimited</span></div>
+              <div>• Cache TTL: <span className="text-[#F4F8F5]">24 hours</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-[#244D3F]/50 space-y-3">
+          <div className="flex items-center justify-between bg-[#10251F]/30 rounded-xl p-4 border border-[#244D3F]/40">
+            <div>
+              <div className="text-xs font-bold text-[#F4F8F5]">App Version</div>
+              <div className="text-[10px] text-[#A9BDB1]">FarmVeda v1.0.0</div>
+            </div>
+            <Info className="w-4 h-4 text-[#A9BDB1]" />
+          </div>
+
+          <div className="flex items-center justify-between bg-[#10251F]/30 rounded-xl p-4 border border-[#244D3F]/40">
+            <div>
+              <div className="text-xs font-bold text-[#F4F8F5]">API Base URL</div>
+              <div className="text-[10px] text-[#A9BDB1]">http://localhost:8000</div>
+            </div>
+            <Info className="w-4 h-4 text-[#A9BDB1]" />
+          </div>
+
+          <div className="flex items-center justify-between bg-[#10251F]/30 rounded-xl p-4 border border-[#244D3F]/40">
+            <div>
+              <div className="text-xs font-bold text-[#F4F8F5]">ML Models</div>
+              <div className="text-[10px] text-[#A9BDB1]">Crop yield + moisture prediction</div>
+            </div>
+            <Info className="w-4 h-4 text-[#A9BDB1]" />
+          </div>
         </div>
       </div>
     </div>

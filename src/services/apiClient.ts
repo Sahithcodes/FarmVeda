@@ -480,6 +480,9 @@ export const apiClient = {
   async markNotificationRead(notificationId: string, signal?: AbortSignal) {
     return this.request<{ id: string; read: boolean }>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`, { method: "PATCH" }, signal);
   },
+  async markNotificationResolved(notificationId: string, signal?: AbortSignal) {
+    return this.request<{ id: string; resolved: boolean }>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/resolve`, { method: "PATCH" }, signal);
+  },
   async subscribePush(data: { endpoint: string; p256dh: string; auth: string }, signal?: AbortSignal) {
     return this.request<{ id: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string }>("/api/v1/notifications/push-subscriptions", { method: "POST", body: JSON.stringify(data) }, signal);
   },

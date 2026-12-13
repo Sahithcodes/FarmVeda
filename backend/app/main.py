@@ -934,6 +934,22 @@ def mark_notification_read(
     return n
 
 
+@app.patch("/api/v1/notifications/{notification_id}/resolve",response_model=NotificationOut)
+def mark_notification_resolved(
+    notification_id:str,
+    db:Session=Depends(get_db),
+    user:User=Depends(current_user),
+):
+    """Mark a notification as resolved. Requires ownership."""
+    from datetime import datetime, timezone
+    n=db.scalar(select(Notification).where(Notification.id==notification_id,Notification.user_id==user.id))
+    if not n:raise HTTPException(404,"Notification not found")
+    n.resolved=True
+    n.resolved_at=datetime.now(timezone.utc)
+    commit(db)
+    return n
+
+
 @app.get("/api/v1/notifications/unread-count")
 def get_unread_alert_count(
     db: Session = Depends(get_db),
