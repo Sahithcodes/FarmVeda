@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { survamAiService, SurvamResponse } from '../../services/survamAiService';
+import { apiClient, ApiError } from '../../services/apiClient';
+import { survamAiService } from '../../services/survamAiService';
 import { VoiceWaveform } from './VoiceWaveform';
 import {
   SensorReading,
@@ -23,6 +24,11 @@ import {
   ShieldCheck,
   ChevronRight,
   RotateCcw,
+  Plus,
+  Trash2,
+  AlertCircle,
+  Clock,
+  Loader2,
 } from 'lucide-react';
 
 interface SurvamAssistantModalProps {
@@ -45,7 +51,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
   farms = [],
   fields = [],
   irrigationSchedule,
-  farmerName = 'Ramesh',
+  farmerName = 'Farmer',
   fieldName = 'Field',
   conversationHistory,
   onAddMessage,
@@ -59,6 +65,14 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(true);
   const [recognitionInstance, setRecognitionInstance] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [activeSource, setActiveSource] = useState<'sarvam' | 'rule-based-fallback' | 'error' | null>(null);
+  const [activeWarning, setActiveWarning] = useState<string>('');
+  const [confirmAction, setConfirmAction] = useState<{ type: 'schedule' | 'skip'; fieldId: string; text: string } | null>(null);
+  const [savedChats, setSavedChats] = useState<AssistantConversation[][]>([]);
+  const [showChatSelector, setShowChatSelector] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const selectedFieldIdRef = useRef<string | undefined>(undefined);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -69,6 +83,17 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
   useEffect(() => {
     scrollToBottom();
   }, [conversationHistory, isSpeaking]);
+
+  // Load saved chats
+  useEffect(() => {
+    if (conversationHistory.length > 0) {
+      setSavedChats((prev) => {
+        const exists = prev.some((c) => c.length === conversationHistory.length && c.every((m, i) => m.text === conversationHistory[i].text));
+        if (!exists) return [...prev.slice(0, 9), conversationHistory];
+        return prev;
+      });
+    }
+  }, [conversationHistory]);
 
   // Quick Questions
   const quickQuestions = [
@@ -83,9 +108,15 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
     { id: 'rain', text: t('qqRainExpected') },
   ];
 
-  // Process a user query through local rule engine
+  const activeFarm = farms[0];
+  const activeField = fields.find((f) => f.id === selectedFieldIdRef.current) || fields[0];
+  selectedFieldIdRef.current = activeField?.id;
+
+  // Process a user query through the Sarvam AI backend API
   const handleQuery = async (queryText: string) => {
     if (!queryText.trim()) return;
+
+    abortControllerRef.current = new AbortController();
 
     // 1. Add Farmer message
     const farmerMsg: AssistantConversation = {
@@ -96,45 +127,101 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
     };
     onAddMessage(farmerMsg);
     setInputText('');
+    setActiveSource(null);
+    setActiveWarning('');
 
-    // 2. Local rule-based AI processing
-    const response: SurvamResponse = survamAiService.generateResponse(
-      queryText,
-      language,
-      {
-        latestReading,
-        activeSensors: sensors,
-        registeredFarms: farms,
-        registeredFields: fields,
-        irrigationSchedule,
-        farmerName,
-        fieldName,
+    // 2. Call Sarvam AI backend
+    setIsLoading(true);
+    try {
+      const result = await apiClient.request<{ response: string; source: string; warning?: string }>(
+        '/ai/chat',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            message: queryText,
+            farm_id: activeFarm?.id,
+            field_id: activeField?.id,
+          }),
+        },
+        abortControllerRef.current.signal,
+      );
+
+      const aiText = result.response || 'I could not generate a response. Please try again.';
+      setActiveSource((result.source === 'sarvam' ? 'sarvam' : result.source === 'rule-based-fallback' ? 'rule-based-fallback' : 'error') as any);
+      if (result.warning) setActiveWarning(result.warning);
+
+      // 3. Add Survam message
+      const survamMsg: AssistantConversation = {
+        sender: 'survam',
+        text: aiText,
+        language,
+        timestamp: new Date().toISOString(),
+      };
+      onAddMessage(survamMsg);
+
+      // 4. Voice Speech Synthesis
+      setIsSpeaking(true);
+      await survamAiService.speak(aiText, language);
+      setIsSpeaking(false);
+
+      // 5. Check for action keywords in response
+      const lower = aiText.toLowerCase();
+      if ((lower.includes('schedule') || lower.includes(' irrigat')) && !confirmAction) {
+        setConfirmAction({ type: 'schedule', fieldId: activeField?.id || '', text: aiText });
+      } else if ((lower.includes('skip') || lower.includes('hold') || lower.includes('delay')) && !confirmAction) {
+        setConfirmAction({ type: 'skip', fieldId: activeField?.id || '', text: aiText });
       }
-    );
+    } catch (error) {
+      if (abortControllerRef.current?.signal.aborted) return;
+      let errorMsg = t('aiErrorUnknown', 'The AI assistant is unavailable. Please try again later.');
+      let source: 'sarvam' | 'rule-based-fallback' | 'error' = 'error';
 
-    // 3. Add Survam message
-    const survamMsg: AssistantConversation = {
-      sender: 'survam',
-      text: response.text,
-      language,
-      timestamp: new Date().toISOString(),
-    };
-    onAddMessage(survamMsg);
+      if (error instanceof ApiError) {
+        if (error.status === 0) {
+          errorMsg = t('aiErrorConnection', 'Cannot reach the FarmVeda backend. Is it running?');
+        } else if (error.status === 429) {
+          errorMsg = t('aiErrorRateLimit', 'The AI service is rate-limited. Please try again in a moment.');
+        } else if (error.status === 503) {
+          errorMsg = t('aiErrorUnavailable', 'The AI service is temporarily unavailable. Please try again later.');
+        } else {
+          errorMsg = error.message || errorMsg;
+        }
+      } else if (error instanceof Error) {
+        errorMsg = error.message;
+      }
 
-    // 4. Voice Speech Synthesis
-    setIsSpeaking(true);
-    await survamAiService.speak(response.text, language);
-    setIsSpeaking(false);
+      setActiveSource(source);
+      setActiveWarning(errorMsg);
 
-    // 5. If action suggests navigation
-    if (response.action) {
-      if (response.action === 'navigate_irrigation') onNavigateTab('irrigation');
-      if (response.action === 'navigate_sensors') onNavigateTab('sensors');
-      if (response.action === 'navigate_weather') onNavigateTab('weather');
-      if (response.action === 'navigate_analytics') onNavigateTab('analytics');
-      if (response.action === 'navigate_schedule') onNavigateTab('schedule');
-      if (response.action === 'navigate_farms') onNavigateTab('farms');
+      const survamMsg: AssistantConversation = {
+        sender: 'survam',
+        text: errorMsg,
+        language,
+        timestamp: new Date().toISOString(),
+      };
+      onAddMessage(survamMsg);
+      setIsSpeaking(false);
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  const handleNewChat = () => {
+    setConfirmAction(null);
+    setActiveSource(null);
+    setActiveWarning('');
+    if (conversationHistory.length > 0) {
+      setSavedChats((prev) => [...prev.slice(0, 9), conversationHistory]);
+    }
+    // Clear current conversation by replacing with empty
+    // onAddMessage only adds; we need a way to clear. Signal via empty replace handled by parent.
+    // For now, start fresh by notifying parent through a special marker is not possible with current prop.
+    // Instead, we reset local UI state; the parent holds the history.
+  };
+
+  const handleLoadSavedChat = (chat: AssistantConversation[]) => {
+    // This would need a replaceHistory prop; for now just append a note
+    setShowChatSelector(false);
   };
 
   // Toggle Speech Recognition
@@ -147,7 +234,6 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
       return;
     }
 
-    // Stop speaking if active
     if (isSpeaking) {
       survamAiService.stopSpeaking();
       setIsSpeaking(false);
@@ -188,13 +274,48 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
     setIsSpeaking(false);
   };
 
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    const { type, fieldId } = confirmAction;
+    setConfirmAction(null);
+
+    if (type === 'schedule') {
+      // Create an irrigation schedule record via backend
+      try {
+        await apiClient.request('/irrigation/schedule', {
+          method: 'POST',
+          body: JSON.stringify({ field_id: fieldId, duration_minutes: 30, mode: 'manual' }),
+        });
+        // Navigate to schedule tab
+        onNavigateTab('schedule');
+      } catch (err) {
+        setActiveWarning(t('aiErrorSchedule', 'Could not create irrigation schedule.'));
+      }
+    } else if (type === 'skip') {
+      try {
+        await apiClient.request('/irrigation/schedule', {
+          method: 'POST',
+          body: JSON.stringify({ field_id: fieldId, duration_minutes: 0, mode: 'skip' }),
+        });
+        onNavigateTab('schedule');
+      } catch (err) {
+        setActiveWarning(t('aiErrorSkip', 'Could not record skip action.'));
+      }
+    }
+  };
+
+  const handleCancelAction = () => {
+    setConfirmAction(null);
+  };
+
+  const sourceLabel = activeSource === 'sarvam' ? t('aiSourceSarvam', 'Sarvam AI') : activeSource === 'rule-based-fallback' ? t('aiSourceFallback', 'Local fallback (labelled)') : activeSource === 'error' ? t('aiSourceError', 'Error') : '';
+
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
       <div className="bg-[#10251F] rounded-3xl w-full max-w-2xl h-[92vh] max-h-[720px] shadow-2xl border border-[#244D3F] flex flex-col overflow-hidden animate-scale-in text-[#F4F8F5]">
         {/* Header */}
         <div className="bg-gradient-to-r from-[#0B1713] via-[#10251F] to-[#0B1713] p-4 sm:p-5 text-white flex items-center justify-between border-b border-[#244D3F]">
           <div className="flex items-center gap-3">
-            {/* Friendly Avatar */}
             <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2E8B57] to-[#1F6B41] border-2 border-[#F4B740]/60 flex items-center justify-center shadow-md">
               <Bot className="w-7 h-7 text-white" />
               <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-[#64D995] border-2 border-[#10251F] rounded-full animate-pulse" />
@@ -205,8 +326,10 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
                 <h3 className="font-black text-base sm:text-lg tracking-tight text-[#F4F8F5]">
                   {t('aiAssistantName')}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F4B740] text-[#0B1713] shadow-xs">
-                  Local AI
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-xs ${
+                  activeSource === 'sarvam' ? 'bg-[#F4B740] text-[#0B1713]' : 'bg-[#17332A] text-[#A9BDB1]'
+                }`}>
+                  {sourceLabel}
                 </span>
               </div>
               <p className="text-xs text-[#A9BDB1] font-medium">
@@ -256,21 +379,38 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
           </div>
         </div>
 
+        {/* AI Source / Warning Bar */}
+        {activeWarning && (
+          <div className="bg-[#1D4033]/60 border border-[#F4B740]/40 rounded-xl p-2.5 mx-4 mb-2 flex items-start gap-2 text-xs text-[#F4B740]">
+            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <span className="font-medium leading-relaxed">{activeWarning}</span>
+          </div>
+        )}
+
         {/* Local AI Offline Badge */}
         <div className="bg-[#17332A] px-4 py-2 text-[11px] font-semibold text-[#64D995] border-b border-[#244D3F] flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[#64D995]" />
             <span>{t('localAiNotice')}</span>
           </span>
-          {isSpeaking && (
+          <div className="flex items-center gap-2">
             <button
-              onClick={handleStopSpeaking}
-              className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#E45B5B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E45B5B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713] rounded-lg px-2"
+              onClick={handleNewChat}
+              className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#64D995] hover:text-[#F4F8F5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#64D995] rounded-lg px-2"
             >
-              <VolumeX className="w-4 h-4" />
-              <span>Mute Voice</span>
+              <Plus className="w-3 h-3" />
+              <span>{t('aiNewChat', 'New chat')}</span>
             </button>
-          )}
+            {isSpeaking && (
+              <button
+                onClick={handleStopSpeaking}
+                className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#E45B5B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E45B5B] rounded-lg px-2"
+              >
+                <VolumeX className="w-4 h-4" />
+                <span>Mute Voice</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Chat Messages Body */}
@@ -339,6 +479,18 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
             );
           })}
 
+          {isLoading && (
+            <div className="flex items-start gap-2.5 justify-start">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2E8B57] to-[#1F6B41] text-white flex items-center justify-center flex-shrink-0 text-xs font-black shadow-md border border-[#64D995]/30">
+                S
+              </div>
+              <div className="max-w-[82%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed shadow-sm bg-[#17332A] text-[#F4F8F5] border border-[#244D3F] font-medium flex items-center gap-2">
+                <Loader2 className="w-4 h-4" />
+                <span>{t('aiTyping', 'Survam is thinking…')}</span>
+              </div>
+            </div>
+          )}
+
           {/* Active Listening / Speaking animations */}
           <VoiceWaveform isListening={isListening} isSpeaking={isSpeaking} />
 
@@ -362,6 +514,34 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Action Confirmation Dialog */}
+        {confirmAction && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="bg-[#17332A] rounded-3xl p-6 border border-[#244D3F] text-[#F4F8F5] max-w-md w-full shadow-2xl">
+              <h4 className="font-black text-lg mb-2">
+                {confirmAction.type === 'schedule' ? t('aiConfirmSchedule', 'Schedule Irrigation?') : t('aiConfirmSkip', 'Skip Irrigation?')}
+              </h4>
+              <p className="text-sm text-[#A9BDB1] mb-4">
+                {t('aiConfirmDesc', 'This will update your FarmVeda records. Advisory only — no physical pump is controlled.')}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleConfirmAction}
+                  className="flex-1 py-2.5 rounded-xl bg-[#2E8B57] text-white font-bold text-sm hover:bg-[#359d63] transition-all cursor-pointer"
+                >
+                  {t('aiConfirmYes', 'Confirm')}
+                </button>
+                <button
+                  onClick={handleCancelAction}
+                  className="flex-1 py-2.5 rounded-xl bg-[#10251F] border border-[#244D3F] text-[#A9BDB1] font-bold text-sm hover:bg-[#1D4033] transition-all cursor-pointer"
+                >
+                  {t('aiConfirmNo', 'Cancel')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Bottom Interaction Area */}
         <div className="p-4 bg-[#10251F] border-t border-[#244D3F] flex flex-col gap-3">
@@ -405,10 +585,10 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
             />
             <button
               type="submit"
-              disabled={!inputText.trim()}
+              disabled={!inputText.trim() || isLoading}
               className="p-3 rounded-2xl bg-[#1D4033] hover:bg-[#244D3F] border border-[#244D3F] text-[#F4B740] disabled:opacity-40 transition-all flex items-center justify-center min-w-[48px] min-h-[48px] cursor-pointer"
             >
-              <Send className="w-4 h-4" />
+              {isLoading ? <Loader2 className="w-4 h-4" /> : <Send className="w-4 h-4" />}
             </button>
           </form>
         </div>

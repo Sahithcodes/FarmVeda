@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     weather_provider: str = "disabled"
     openweather_api_key: Optional[str] = None
     tomorrow_api_key: Optional[str] = None
+    sarvam_api_key: Optional[str] = None
     frontend_origin: str = "http://localhost:3000"
     temperature_min_c: float = -50
     temperature_max_c: float = 70
@@ -1406,6 +1407,203 @@ def weather_history(farm_id:str,db:Session=Depends(get_db),user:User=Depends(cur
     owned_farm(db,farm_id,user)
     return [{"observed_at":r.observed_at,"provider":r.provider,"data":json.loads(r.payload)} for r in db.scalars(select(WeatherRecord).where(WeatherRecord.farm_id==farm_id).order_by(WeatherRecord.observed_at.desc()).limit(limit))]
 
+
+# --- AI Chat (Sarvam) ---
+class AIChatRequest(BaseModel):
+    message: str
+    farm_id: Optional[str] = None
+    field_id: Optional[str] = None
+
+class AIChatResponse(BaseModel):
+    response: str
+    source: str  # "sarvam" or "rule-based-fallback"
+    warning: Optional[str] = None
+
+def _build_farm_context(db: Session, user: User, farm_id: Optional[str], field_id: Optional[str]) -> dict[str, Any]:
+    """Gather real farm context for the AI system prompt. Only the logged-in user's data."""
+    context: dict[str, Any] = {
+        "farm": None,
+        "field": None,
+        "crop": None,
+        "stage": None,
+        "soil": None,
+        "latest_moisture": None,
+        "moisture_timestamp": None,
+        "weather_forecast": None,
+        "irrigation_recommendation": None,
+        "data_stale": False,
+        "data_missing": [],
+    }
+    now = datetime.now(timezone.utc)
+
+    # Resolve farm
+    farm = None
+    if farm_id:
+        farm = owned_farm(db, farm_id, user)
+    else:
+        # Use the user's first farm
+        farms = list(db.scalars(select(Farm).where(Farm.farmer_id == user.id).limit(1)))
+        farm = farms[0] if farms else None
+    if farm:
+        context["farm"] = {"id": farm.id, "name": farm.farmName, "location": farm.location, "total_area": farm.totalArea, "area_unit": farm.areaUnit}
+
+    # Resolve field
+    field = None
+    if field_id:
+        field = owned_field(db, field_id, user)
+    elif farm:
+        fields = list(db.scalars(select(Field).where(Field.farm_id == farm.id).limit(1)))
+        field = fields[0] if fields else None
+    if field:
+        context["field"] = {"id": field.id, "name": field.name or field.fieldName, "crop_type": field.cropType, "soil_type": field.soilType, "area_acres": field.areaAcres}
+        context["crop"] = field.cropType
+        context["soil"] = field.soilType
+
+    # Latest moisture reading
+    if field:
+        latest = db.scalar(select(SensorReading).where(SensorReading.field_id == field.id).order_by(SensorReading.recorded_at.desc()))
+        if latest:
+            latest_at = as_utc(latest.recorded_at)
+            context["latest_moisture"] = latest.soil_moisture
+            context["moisture_timestamp"] = latest_at.isoformat() if latest_at else None
+            if latest.recorded_at and now - latest_at > timedelta(hours=24):
+                context["data_stale"] = True
+                context["data_missing"].append("recent soil moisture reading")
+        else:
+            context["data_missing"].append("soil moisture reading")
+
+    # Weather forecast (from cached weather records)
+    if farm:
+        weather_records = list(db.scalars(select(WeatherRecord).where(WeatherRecord.farm_id == farm.id).order_by(WeatherRecord.observed_at.desc()).limit(3)))
+        if weather_records:
+            context["weather_forecast"] = [json.loads(r.payload) for r in weather_records]
+        else:
+            context["data_missing"].append("weather forecast")
+
+    # Current irrigation recommendation
+    if field:
+        try:
+            rec = recommendation(field_id=field.id, db=db, user=user)
+            context["irrigation_recommendation"] = rec
+        except Exception:
+            context["data_missing"].append("irrigation recommendation")
+
+    return context
+
+async def _call_sarvam_api(messages: list[dict[str, str]], max_tokens: int = 1000) -> str:
+    """Call Sarvam AI chat API. Raises on error."""
+    if not settings.sarvam_api_key:
+        raise RuntimeError("SARVAM_API_KEY not configured")
+    payload = {
+        "model": "sarvam-105b",
+        "messages": messages,
+        "max_tokens": max_tokens,
+    }
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.post(
+            "https://api.sarvam.ai/v2/chat/completions",
+            headers={"Authorization": f"Bearer {settings.sarvam_api_key}", "Content-Type": "application/json"},
+            json=payload,
+        )
+        if response.status_code == 429:
+            raise RuntimeError("rate_limit")
+        response.raise_for_status()
+        data = response.json()
+        return data["choices"][0]["message"]["content"]
+
+@app.post("/api/v1/ai/chat", response_model=AIChatResponse)
+async def ai_chat(body: AIChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Chat with FarmVeda AI assistant using Sarvam AI backend. Only the logged-in user's farm data is used."""
+    if not body.message or not body.message.strip():
+        raise HTTPException(400, "Message is required")
+
+    context = _build_farm_context(db, user, body.farm_id, body.field_id)
+
+    # Build system prompt with real farm context
+    missing = context.get("data_missing", [])
+    stale = context.get("data_stale", False)
+    context_lines = []
+    if context["farm"]:
+        context_lines.append(f"Farm: {context['farm']['name']} ({context['farm']['location']}), {context['farm']['total_area']} {context['farm']['area_unit']}")
+    if context["field"]:
+        context_lines.append(f"Field: {context['field']['name']}, Crop: {context['field']['crop_type']}, Soil: {context['field']['soil_type']}")
+    if context["latest_moisture"] is not None:
+        context_lines.append(f"Latest soil moisture: {context['latest_moisture']}% (recorded {context['moisture_timestamp'] or 'unknown time'})")
+    else:
+        context_lines.append("Latest soil moisture: not available")
+    if context["weather_forecast"]:
+        context_lines.append(f"Weather forecast: available ({len(context['weather_forecast'])} records)")
+    else:
+        context_lines.append("Weather forecast: not available")
+    if context["irrigation_recommendation"]:
+        context_lines.append(f"Irrigation recommendation: {context['irrigation_recommendation'].get('reason', 'N/A')}")
+    else:
+        context_lines.append("Irrigation recommendation: not available")
+
+    system_prompt = (
+        "You are FarmVeda AI, a farming assistant for Indian farmers. "
+        "Answer in the same language as the user's message. "
+        "Use ONLY the real farm context provided below. "
+        "Do NOT invent sensor readings, weather values, or pesticide doses. "
+        "If data is missing or stale, say so clearly. "
+        "Never give pesticide dosages without telling the farmer to consult a local agricultural expert. "
+        "Irrigation advice is advisory only - nothing starts or stops a real pump. "
+        "Keep responses short, practical, and farmer-friendly.\n\n"
+        + "\n".join(context_lines)
+    )
+
+    warnings: list[str] = []
+    if missing:
+        warnings.append("Missing data: " + ", ".join(missing))
+    if stale:
+        warnings.append("Some data is stale (older than 24 hours)")
+
+    # Try Sarvam AI API
+    try:
+        ai_text = await _call_sarvam_api([
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": body.message},
+        ])
+        return AIChatResponse(response=ai_text, source="sarvam", warning="; ".join(warnings) if warnings else None)
+    except RuntimeError as e:
+        if str(e) == "rate_limit":
+            return AIChatResponse(
+                response="The AI service is rate-limited. Please try again in a moment.",
+                source="error",
+                warning="; ".join(warnings) if warnings else None,
+            )
+        # Missing API key or other runtime error -> rule-based fallback labelled as such
+        fallback = (
+            "I'm running in local fallback mode (Sarvam AI key not configured). "
+            "I can only give general guidance based on your farm data, not detailed AI answers. "
+            "Please set SARVAM_API_KEY in the backend .env for full assistant features."
+        )
+        return AIChatResponse(response=fallback, source="rule-based-fallback", warning="; ".join(warnings) if warnings else None)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 429:
+            return AIChatResponse(
+                response="The AI service is rate-limited. Please try again in a moment.",
+                source="error",
+                warning="; ".join(warnings) if warnings else None,
+            )
+        return AIChatResponse(
+            response="The AI service is temporarily unavailable. Please try again later.",
+            source="error",
+            warning="; ".join(warnings) if warnings else None,
+        )
+    except httpx.TimeoutException:
+        return AIChatResponse(
+            response="The AI request timed out. Please try again.",
+            source="error",
+            warning="; ".join(warnings) if warnings else None,
+        )
+    except httpx.HTTPError:
+        return AIChatResponse(
+            response="Cannot reach the AI service. Please check your connection and try again.",
+            source="error",
+            warning="; ".join(warnings) if warnings else None,
+        )
+
 @app.get("/api/v1/irrigation/recommendation/{field_id}")
 def recommendation(field_id:str,db:Session=Depends(get_db),user:User=Depends(current_user)):
     field=owned_field(db,field_id,user);now=datetime.now(timezone.utc)
@@ -1831,7 +2029,7 @@ class MLTrainResponse(BaseModel):
 @app.get("/api/v1/ml/models", response_model=list[MLModelInfo])
 def list_ml_models():
     """List available ML model artifacts with metadata."""
-    models_dir = Path(__file__).resolve().parents[2] / "ml" / "models"
+    models_dir = Path(__file__).resolve().parents[1] / "ml" / "models"
     results = []
     if not models_dir.exists():
         return results
