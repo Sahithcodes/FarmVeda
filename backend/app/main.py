@@ -13,8 +13,9 @@ from uuid import uuid4
 import httpx
 import joblib
 from fastapi import Body, Depends, FastAPI, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -556,6 +557,12 @@ def commit(db: Session):
 
 app = FastAPI(title="FarmVeda API", version="1.0.0", description="Farm, sensor, weather and advisory APIs")
 app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin], allow_credentials=True, allow_methods=["*"], allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
+
+# Serve built frontend (SPA) from dist folder - static assets only
+DIST_DIR = Path(__file__).resolve().parents[2] / "dist"
+if DIST_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+    app.mount("/previews", StaticFiles(directory=DIST_DIR / "previews"), name="previews")
 
 @app.get("/health")
 def health(): return {"status":"ok"}
@@ -2392,3 +2399,15 @@ def simulate_recommendation_alias(data: SimulateIn, db: Session = Depends(get_db
 @app.on_event("startup")
 def startup():
     if settings.jwt_secret_key=="change_this_secret":log.warning("JWT_SECRET_KEY is using the development default; set it in production")
+
+# SPA fallback - must be last to not intercept API routes
+if DIST_DIR.exists():
+    @app.get("/{full_path:path}")
+    async def spa_fallback(full_path: str):
+        # Skip API routes and known static files
+        if full_path.startswith("api/") or full_path in {"health", "favicon.ico", "manifest.json", "sw.js", "icon-192.svg", "icon-512.svg", "farmveda-hero.png"}:
+            raise HTTPException(404, "Not found")
+        index_file = DIST_DIR / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        raise HTTPException(404, "Frontend not built. Run 'npm run build' first.")
