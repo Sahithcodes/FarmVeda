@@ -1,7 +1,7 @@
 """Complete idempotent demo seed script for FarmVeda.
 
 Creates a demo account with:
-- Demo user (demo@farmveda.com / demo123456)
+- Demo user (demo@farmveda.com / FarmVedaDemo@2026)
 - 3 farms with coordinates in Karnataka
 - Multiple fields per field with sensors
 - 30 days of sensor readings (twice daily)

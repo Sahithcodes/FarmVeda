@@ -1,17 +1,35 @@
 ﻿import React, { useMemo } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Farm, Field, SensorReading } from '../../types';
+import { Farm, Field, SensorReading, WeatherDay } from '../../types';
 import {
-  Sun,
-  CloudRain,
-  Wind,
-  Droplets,
   ChevronRight,
   CloudSun,
   Cloud,
   Thermometer,
   Droplets as DropletsIcon,
 } from 'lucide-react';
+
+const WEATHER_EMOJI: Record<string, { emoji: string; color: string }> = {
+  clear: { emoji: '☀️', color: '#F4B740' },
+  partlyCloudy: { emoji: '⛅', color: '#917953' },
+  cloudy: { emoji: '☁️', color: '#A9BDB1' },
+  drizzle: { emoji: '🌦️', color: '#64D995' },
+  rain: { emoji: '🌧️', color: '#4F9BD3' },
+  thunderstorm: { emoji: '⛈️', color: '#8B5CF6' },
+  fog: { emoji: '🌫️', color: '#CBD5E1' },
+  snow: { emoji: '❄️', color: '#E2E8F0' },
+};
+
+const WEATHER_LABELS: Record<string, string> = {
+  clear: 'Clear',
+  partlyCloudy: 'Partly Cloudy',
+  cloudy: 'Cloudy',
+  drizzle: 'Drizzle',
+  rain: 'Rain',
+  thunderstorm: 'Thunderstorm',
+  fog: 'Fog',
+  snow: 'Snow',
+};
 
 interface WeatherCardProps {
   latestReading?: SensorReading;
@@ -47,34 +65,15 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
   }), [latestReading, hasWeatherData]);
 
   const forecast = useMemo(() => [
-    { day: 'Today', condition: 'partlyCloudy', tempMax: 33, tempMin: 21, rainProb: 15, rainfall: 0 },
-    { day: 'Tomorrow', condition: 'rainy', tempMax: 28, tempMin: 22, rainProb: 85, rainfall: 12 },
-    { day: 'Day 3', condition: 'cloudy', tempMax: 29, tempMin: 20, rainProb: 40, rainfall: 4 },
-    { day: 'Day 4', condition: 'sunny', tempMax: 31, tempMin: 19, rainProb: 5, rainfall: 0 },
-    { day: 'Day 5', condition: 'partlyCloudy', tempMax: 30, tempMin: 20, rainProb: 25, rainfall: 2 },
-  ], [hasWeatherData]);
-
-  const getConditionIcon = (condition: string) => {
-    const style = { color: '#F4B740' };
-    const cloudyStyle = { color: '#917953' };
-    const indigoStyle = { color: 'indigo' };
-    switch (condition) {
-      case 'sunny': return <Sun className="w-5 h-5" style={style} />;
-      case 'rainy': return <CloudRain className="w-5 h-5" style={indigoStyle} />;
-      case 'cloudy': return <Cloud className="w-5 h-5" style={cloudyStyle} />;
-      case 'partlyCloudy': return <CloudSun className="w-5 h-5" style={style} />;
-      default: return <Sun className="w-5 h-5" style={style} />;
-    }
-  };
+    { date: new Date().toISOString().slice(0,10), dayName: 'Today', condition: 'clear', tempMax: 33, tempMin: 21, rainfallMm: 0, rainProbability: 15, humidity: 68, windSpeedKmh: 12, farmingAdvisory: 'Suitable for routine field work.', isNight: false },
+    { date: new Date(Date.now() + 86400000).toISOString().slice(0,10), dayName: 'Tomorrow', condition: 'rain', tempMax: 28, tempMin: 22, rainfallMm: 12, rainProbability: 85, humidity: 88, windSpeedKmh: 18, farmingAdvisory: 'Postpone surface irrigation and spraying.', isNight: false },
+    { date: new Date(Date.now() + 172800000).toISOString().slice(0,10), dayName: 'Day 3', condition: 'cloudy', tempMax: 29, tempMin: 20, rainfallMm: 4, rainProbability: 40, humidity: 76, windSpeedKmh: 14, farmingAdvisory: 'Good for nursery transplantation.', isNight: false },
+    { date: new Date(Date.now() + 259200000).toISOString().slice(0,10), dayName: 'Day 4', condition: 'clear', tempMax: 31, tempMin: 19, rainfallMm: 0, rainProbability: 5, humidity: 62, windSpeedKmh: 16, farmingAdvisory: 'Check soil moisture; schedule drip if dry.', isNight: false },
+    { date: new Date(Date.now() + 345600000).toISOString().slice(0,10), dayName: 'Day 5', condition: 'partlyCloudy', tempMax: 30, tempMin: 20, rainfallMm: 2, rainProbability: 25, humidity: 58, windSpeedKmh: 11, farmingAdvisory: 'Clear skies. Monitor soil moisture levels.', isNight: false },
+  ] as WeatherDay[], [hasWeatherData]);
 
   const getConditionLabel = (condition: string) => {
-    const labels: Record<string, string> = {
-      sunny: 'Sunny',
-      rainy: 'Rainy',
-      cloudy: 'Cloudy',
-      partlyCloudy: 'Partly Cloudy',
-    };
-    return labels[condition] || condition;
+    return WEATHER_LABELS[condition] || condition;
   };
 
   if (!hasWeatherData) {
@@ -135,7 +134,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
           <div className="weather-main">
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 rounded-xl bg-[#ffffff] border border-[#d9ddd4] flex items-center justify-center shadow-inner">
-                {getConditionIcon(currentWeather.condition)}
+                <span className="text-3xl">{WEATHER_EMOJI[currentWeather.condition]?.emoji ?? '☀️'}</span>
               </div>
               <div>
                 <p className="text-3xl font-black text-[#202a23]">{currentWeather.temp}°C</p>
@@ -155,7 +154,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
               <p className="font-bold text-[#202a23]">{currentWeather.humidity}%</p>
             </div>
             <div className="weather-detail-item">
-              <Wind className="w-3.5 h-3.5 text-[#917953]" />
+              <span className="w-3.5 h-3.5 text-[#917953] flex items-center justify-center">💨</span>
               <span className="text-[10px] text-[#917953] font-semibold">Wind</span>
               <p className="font-bold text-[#202a23]">{currentWeather.windSpeed} km/h</p>
               <p className="text-[10px] text-[#917953]">{currentWeather.windDir}</p>
@@ -166,7 +165,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
               <p className="font-bold text-[#202a23]">{currentWeather.tempMin}° / {currentWeather.tempMax}°</p>
             </div>
             <div className="weather-detail-item">
-              <CloudRain className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="w-3.5 h-3.5 text-indigo-400 flex items-center justify-center">🌧️</span>
               <span className="text-[10px] text-[#917953] font-semibold">Rain</span>
               <p className="font-bold text-[#202a23]">{currentWeather.rainProbability}%</p>
               <p className="text-[10px] text-[#917953]">{currentWeather.rainfall}mm</p>
@@ -193,32 +192,32 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
 
       {/* 5-Day Forecast */}
       <div className="space-y-2 pt-2 border-t border-[#d9ddd4]">
-        {forecast.map((day) => (
-          <div
-            key={day.day}
-            className="flex items-center justify-between p-2.5 rounded-xl bg-[#f7f6f0] border border-[#d9ddd4] hover:border-[#917953]/50 transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-[120px]">
-              <div className="w-8 h-8 rounded-xl bg-[#ffffff] border border-[#d9ddd4] flex items-center justify-center">
-                {getConditionIcon(day.condition)}
+          {forecast.map((day) => (
+            <div
+              key={day.date}
+              className="flex items-center justify-between p-2.5 rounded-xl bg-[#f7f6f0] border border-[#d9ddd4] hover:border-[#917953]/50 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-[120px]">
+                <div className="w-8 h-8 rounded-xl bg-[#ffffff] border border-[#d9ddd4] flex items-center justify-center">
+                  <span className="text-sm">{WEATHER_EMOJI[day.condition]?.emoji ?? '☀️'}</span>
+                </div>
+                <div>
+                  <p className="font-semibold text-sm text-[#202a23]">{day.dayName}</p>
+                  <p className="text-[10px] text-[#917953] capitalize">{getConditionLabel(day.condition)}</p>
+                </div>
               </div>
-              <div>
-                <p className="font-semibold text-sm text-[#202a23]">{day.day}</p>
-                <p className="text-[10px] text-[#917953] capitalize">{getConditionLabel(day.condition)}</p>
+              <div className="flex items-center gap-4 text-xs">
+                <span className="text-[#917953]">{day.tempMax}° / {day.tempMin}°</span>
+                <span className="flex items-center gap-1 text-indigo-400 font-semibold">
+                  <span className="text-xs">🌧️</span>
+                  {day.rainfallMm}mm
+                </span>
+                <span className={`font-semibold ${day.rainProbability > 50 ? 'text-[#F4B740]' : 'text-[#347b4c]'}`}>
+                  {day.rainProbability}%
+                </span>
               </div>
             </div>
-            <div className="flex items-center gap-4 text-xs">
-              <span className="text-[#917953]">{day.tempMax}° / {day.tempMin}°</span>
-              <span className="flex items-center gap-1 text-indigo-400 font-semibold">
-                <CloudRain className="w-3 h-3" />
-                {day.rainfall}mm
-              </span>
-              <span className={`font-semibold ${day.rainProb > 50 ? 'text-[#F4B740]' : 'text-[#347b4c]'}`}>
-                {day.rainProb}%
-              </span>
-            </div>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );

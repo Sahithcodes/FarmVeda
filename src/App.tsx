@@ -76,7 +76,7 @@ import { SettingsView } from './components/settings/SettingsView';
 
 import { UserProfileView } from './components/profile/UserProfileView';
 
-import { AuthPage } from './components/auth/AuthPage';
+import { PublicLandingPage } from './components/landing/PublicLandingPage';
 
 import { useAuth } from './context/AuthContext';
 
@@ -1466,7 +1466,7 @@ export const AppContent: React.FC = () => {
 
 export const App: React.FC = () => {
 
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, navigateAuth } = useAuth();
 
 
 
@@ -1503,9 +1503,7 @@ export const App: React.FC = () => {
 
 
   if (!isAuthenticated) {
-
-    return <AuthPage />;
-
+    return <PublicLandingPage onOpenAuth={navigateAuth} />;
   }
 
 

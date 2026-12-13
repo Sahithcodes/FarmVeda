@@ -12,7 +12,7 @@ import {
 } from '../../types';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { AlertTriangle, Compass, Clock, ChevronDown } from 'lucide-react';
+import { AlertTriangle, Compass, Clock, ChevronDown, MapPin } from 'lucide-react';
 import { FvCard, FvButton, FvSectionHead, FvEmptyState } from '../common';
 
 interface DashboardViewProps {
@@ -39,8 +39,10 @@ interface DashboardViewProps {
 const MAP_CENTER: [number, number] = [20.5937, 78.9629];
 const ZOOM_FARM = 15;
 const MAX_ZOOM = 18;
-const ESRI_IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const OSM_URL = 'https://{s}.tile.openstreetmap.org/{z}/{y}/{x}';
+const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY ?? '';
+const MAPTILER_STREET_URL = `https://api.maptiler.com/maps/streets/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
+const MAPTILER_SATELLITE_URL = `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
+const MAPTILER_ATTRIBUTION = '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">© MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>';
 
 const TARGET_LOW = 45;
 const TARGET_HIGH = 75;
@@ -76,7 +78,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   backendMode = false,
 }) => {
   const { t } = useLanguage();
-  const [mapTiles, setMapTiles] = useState<'esri' | 'osm'>('esri');
+  const [mapTiles, setMapTiles] = useState<'street' | 'satellite'>('street');
 
   const activeFarm = farms.find((f) => f.id === selectedFarmId) || farms[0];
   const activeFields = fields.filter((f) => f.farmId === (activeFarm?.id || selectedFarmId));
@@ -96,8 +98,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     selectedField?.id?.includes('demo') ||
     selectedField?.id?.includes('synthetic');
 
-  const tileUrl = mapTiles === 'esri' ? ESRI_IMAGERY_URL : OSM_URL;
-  const tileAttribution = mapTiles === 'esri' ? 'Tiles &copy; Esri' : '&copy; OpenStreetMap contributors';
+  const hasMapKey = MAPTILER_KEY.length > 0;
+  const tileUrl = mapTiles === 'street' ? MAPTILER_STREET_URL : MAPTILER_SATELLITE_URL;
+  const tileAttribution = MAPTILER_ATTRIBUTION;
 
   const farmCoords: [number, number] | null =
     activeFarm?.latitude != null && activeFarm?.longitude != null
@@ -419,20 +422,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <h2 className="text-lg font-semibold text-[#1F2A1C]">Farm Map</h2>
                   <div className="flex gap-1">
                     <button
-                      onClick={() => setMapTiles('esri')}
+                      onClick={() => setMapTiles('street')}
                       className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B3A] focus-visible:ring-offset-2 ${
-                        mapTiles === 'esri' ? 'bg-[#2F6B3A] text-white shadow-sm' : 'bg-[#FBF8F1] text-[#5E6A57] border border-[#E2DACA]'
-                      }`}
-                    >
-                      Satellite
-                    </button>
-                    <button
-                      onClick={() => setMapTiles('osm')}
-                      className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B3A] focus-visible:ring-offset-2 ${
-                        mapTiles === 'osm' ? 'bg-[#2F6B3A] text-white shadow-sm' : 'bg-[#FBF8F1] text-[#5E6A57] border border-[#E2DACA]'
+                        mapTiles === 'street' ? 'bg-[#2F6B3A] text-white shadow-sm' : 'bg-[#FBF8F1] text-[#5E6A57] border border-[#E2DACA]'
                       }`}
                     >
                       Street
+                    </button>
+                    <button
+                      onClick={() => setMapTiles('satellite')}
+                      className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B3A] focus-visible:ring-offset-2 ${
+                        mapTiles === 'satellite' ? 'bg-[#2F6B3A] text-white shadow-sm' : 'bg-[#FBF8F1] text-[#5E6A57] border border-[#E2DACA]'
+                      }`}
+                    >
+                      Satellite
                     </button>
                   </div>
                 </div>
@@ -486,6 +489,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                       <p className="text-sm font-medium text-[#1F2A1C] fv-wrap">No field coordinates</p>
                       <p className="text-xs text-[#5E6A57] mt-1 fv-wrap">Add farm/field location to see markers</p>
+                    </div>
+                  )}
+                  {!hasMapKey && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-[#FBF8F1]/90 backdrop-blur-sm">
+                      <div className="w-10 h-10 rounded-full bg-[#E2DACA]/50 flex items-center justify-center text-[#5E6A57] mb-3">
+                        <MapPin className="w-5 h-5" />
+                      </div>
+                      <p className="text-sm font-medium text-[#1F2A1C] fv-wrap">Map tiles unavailable</p>
+                      <p className="text-xs text-[#5E6A57] mt-1 fv-wrap">Add VITE_MAPTILER_KEY to .env</p>
                     </div>
                   )}
                   {activeFields.length === 0 && (

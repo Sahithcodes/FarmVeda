@@ -213,7 +213,7 @@ export interface UserPreferences {
 export interface WeatherDay {
   date: string;
   dayName: string;
-  condition: 'sunny' | 'rainy' | 'cloudy' | 'partlyCloudy';
+  condition: 'clear' | 'partlyCloudy' | 'cloudy' | 'drizzle' | 'rain' | 'thunderstorm' | 'fog' | 'snow';
   tempMax: number;
   tempMin: number;
   rainfallMm: number;
@@ -221,4 +221,5 @@ export interface WeatherDay {
   humidity: number;
   windSpeedKmh: number;
   farmingAdvisory: string;
+  isNight?: boolean;
 }

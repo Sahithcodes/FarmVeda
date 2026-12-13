@@ -147,7 +147,7 @@ export const FarmList: React.FC<FarmListProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('searchFarmsPlaceholder')}
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/60"
+            className="w-full pl-12 pr-4 py-2.5 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/60"
           />
           <Search className="w-4 h-4 text-[#A9BDB1] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
@@ -235,7 +235,7 @@ export const FarmList: React.FC<FarmListProps> = ({
               <div
                 key={farm.id}
                 onClick={() => setDetailModalFarm(farm)}
-                className={`bg-[#17332A] rounded-3xl p-6 shadow-xl border transition-all cursor-pointer hover:shadow-2xl hover:border-[#64D995]/60 relative group ${
+                className={`bg-[#17332A] fv-dark-surface rounded-3xl p-6 shadow-xl border transition-all cursor-pointer hover:shadow-2xl hover:border-[#64D995]/60 relative group ${
                   isSelected ? 'border-[#64D995] ring-2 ring-[#64D995]/20' : 'border-[#244D3F]'
                 }`}
               >
@@ -433,7 +433,11 @@ export const FarmList: React.FC<FarmListProps> = ({
           farm={editingFarm}
           existingFields={editingFarm ? fields.filter((f) => f.farmId === editingFarm.id) : []}
           onSave={(farmData, fieldsData) => {
-            onAddFarm(farmData, fieldsData);
+            if (editingFarm) {
+              onUpdateFarm(farmData);
+            } else {
+              onAddFarm(farmData, fieldsData);
+            }
             setRegistrationModalOpen(false);
           }}
           onClose={() => setRegistrationModalOpen(false)}

@@ -15,7 +15,7 @@ export const OfflineBanner: React.FC<{ backendMode?: boolean }> = ({ backendMode
     <div className="fv-status-banner mx-4 mt-3">
       <Database className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--fv-leaf)' }} />
       <span className="fv-wrap font-semibold text-center" style={{ color: 'var(--fv-ink)' }}>
-        {backendMode ? 'Backend API mode: farm and sensor data are loaded from the server. Synthetic demo readings are labelled; watering advice is experimental and advisory only.' : notices[language] || notices.en}
+        {notices[language] || notices.en}
       </span>
     </div>
   );

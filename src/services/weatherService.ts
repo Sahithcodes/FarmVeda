@@ -36,12 +36,12 @@ export const weatherService = {
     const langAdvisories = advisories[language] || advisories.en;
     const langDays = language === 'hi' ? daysHi : language === 'kn' ? daysKn : daysEn;
 
-    const conditions: ('sunny' | 'rainy' | 'cloudy' | 'partlyCloudy')[] = [
-      'sunny',
-      'rainy',
+    const conditions: ('clear' | 'partlyCloudy' | 'cloudy' | 'drizzle' | 'rain' | 'thunderstorm' | 'fog' | 'snow')[] = [
+      'clear',
+      'rain',
       'cloudy',
       'partlyCloudy',
-      'sunny',
+      'clear',
     ];
 
     const temps = [

@@ -365,7 +365,28 @@
     cloudyDay: "Overcast",
     partlyCloudyDay: "Partly Cloudy",
 
-    // Insights
+    // Weather conditions
+    conditionClear: "Clear",
+    conditionPartlyCloudy: "Partly Cloudy",
+    conditionCloudy: "Cloudy",
+    conditionDrizzle: "Drizzle",
+    conditionRain: "Rain",
+    conditionThunderstorm: "Thunderstorm",
+    conditionFog: "Fog",
+    conditionSnow: "Snow",
+
+    // 48-hour rain & ET0
+    rain48h: "48-Hour Expected Rain",
+    rainSkipHold: "Hold irrigation — expected rain ≥ 5 mm in next 48 hours",
+    rainSkipProceed: "Rain expected below 5 mm — irrigation may proceed if soil is dry",
+    rainSkipDemo: "Simulated data — configure a weather provider for live 48-hour rain totals and rain-skip advice.",
+    et0: "Reference Evapotranspiration (ET0)",
+    et0Label: "Estimated ET0 (Hargreaves method): {et0} mm/day — advisory only",
+    et0Demo: "Estimated ET0 (Hargreaves method): ~3.5 mm/day — advisory only",
+    et0Disclaimer: "ET0 is an estimate using the Hargreaves method for reference only. Not a measurement.",
+    today: "Today",
+    tempRainChart: "Temperature & Rain Chance — 5 Days",
+    chartLegend: "Orange = High · Green = Low · Blue = Rain Chance (%) · Separate °C and % axes",
     insightsTitle: "FarmVeda Smart Insights",
     insightsSubtitle: "Intelligent agronomic advice derived from your local sensor telemetry",
     noInsights: "All parameters are normal. No active warnings.",
@@ -800,6 +821,29 @@
     rainyDay: "à¤¬à¤¾à¤°à¤¿à¤¶ à¤•à¥€ à¤¸à¤‚à¤­à¤¾à¤µà¤¨à¤¾",
     cloudyDay: "à¤¬à¤¾à¤¦à¤² à¤›à¤¾à¤ à¤°à¤¹à¥‡à¤‚à¤—à¥‡",
     partlyCloudyDay: "à¤†à¤‚à¤¶à¤¿à¤• à¤°à¥‚à¤ª à¤¸à¥‡ à¤¬à¤¾à¤¦à¤²",
+
+    // Weather conditions
+    conditionClear: "à¤§à¥‚à¤ª à¤”à¤°",
+    conditionPartlyCloudy: "à¤†à¤‚à¤¶à¤¿à¤• à¤°à¥‚à¤ª",
+    conditionCloudy: "à¤¬à¤¾à¤¦à¤²",
+    conditionDrizzle: "à¤¬à¤¾à¤°à¤¿à¤¶ (à¤¸à¥€à¤°)",
+    conditionRain: "à¤¬à¤¾à¤°à¤¿à¤¶",
+    conditionThunderstorm: "à¤¸à¤°à¥‡à¤²à¥à¤¯à¥€à¤¯",
+    conditionFog: "à¤¸à¤¿à¤°à¤¸",
+    conditionSnow: "à¤¸à¤¾à¤³à¥€",
+
+    // 48-hour rain & ET0
+    rain48h: "48-à¤¦à¤¿à¤µà¤¸à¥€à¤¯ à¤¬à¤¾à¤°à¤¿à¤¶",
+    rainSkipHold: "à¤¸à¤¿à¤‚à¤šà¤¾à¤ˆ à¤¬à¤¾à¤°à¤¿à¤¶ ≥ 5 mm à¤•à¥€ 48 à¤¦à¤¿à¤µà¤¸à¥€à¤¯",
+    rainSkipProceed: "à¤¬à¤¾à¤°à¤¿à¤¶ 5 mm à¤¬à¥à¤°à¥à¤¸à¤¾ — à¤¸à¤¾à¤¤à¤¨à¥‡ à¤®à¥‡à¤°à¥€ à¤¶à¥à¤°à¥‚ à¤•à¥‡ à¤ªà¤¾à¤¨à¥€ à¤¦à¥‡à¤¨à¤¾",
+    rainSkipDemo: "à¤¸à¥‚à¤šà¤¨à¤¾ à¤¯à¤¥à¤¾à¤°à¥à¤¥à¤µà¤¾à¤¦à¥€ — à¤®à¥‡à¤°à¥€ à¤¬à¤¾à¤°à¤¿à¤¶ à¤¸à¤¾à¤‚à¤ªà¥‚à¤¯à¥‡ à¤®à¥‡à¤°à¥‡à¤¤.",
+    et0: "à¤¸à¥à¤à¤¾à¤µ Evapotranspiration (ET0)",
+    et0Label: "à¤¯à¤¥à¤¾à¤°à¥à¤¥à¤µà¤¾à¤¦à¥€ ET0 (Hargreaves à¤²à¤¿à¤¯à¥‡): {et0} mm/day — à¤¸à¥à¤à¤¾à¤µ à¤•à¥€",
+    et0Demo: "à¤¯à¤¥à¤¾à¤°à¥à¤¥à¤µà¤¾à¤¦à¥€ ET0 (Hargreaves à¤²à¤¿à¤¯à¥‡): ~3.5 mm/day — à¤¸à¥à¤à¤¾à¤µ à¤•à¥€",
+    et0Disclaimer: "ET0 Hargreaves à¤²à¤¿à¤¯à¥‡ à¤³à¥‡à¤¯à¥‡à¤¯à¤¾à¤¨ — à¤®à¥‡à¤°à¥€ à¤¸à¥€à¤®à¥‚à¤¨à¤¾.",
+    today: "à¤†à¤œ",
+    tempRainChart: "à¤¤à¤¾à¤ªà¤®à¤¾à¤¨ & à¤¬à¤¾à¤°à¤¿à¤¶ à¤•à¥€ — 5 à¤¦à¤¿à¤µà¤¸à¥€à¤¯",
+    chartLegend: "à¤¸à¤°à¥‚à¤ª = à¤¸à¥€à¤° · à¤¬à¥‡à¤¹à¤¾à¤° = à¤¤à¤¿à¤¸à¤° · à¤¬à¤¾à¤°à¤¿à¤¶ à¤•à¥€ (%) · à¤¸à¥à¤¥à¤¾à¤¨à¥€à¤¯ °C Ã‚Â· % à¤³à¥‡à¤¯à¥‡",
 
     // Insights
     insightsTitle: "à¤«à¤¼à¤¾à¤°à¥à¤®à¤µà¥‡à¤¦à¤¾ à¤¸à¥à¤®à¤¾à¤°à¥à¤Ÿ à¤¸à¥à¤à¤¾à¤µ",
@@ -1236,6 +1280,29 @@
     rainyDay: "à²®à²³à³† à²¨à²¿à²°à³€à²•à³à²·à²¿à²¸à²²à²¾à²—à²¿à²¦à³†",
     cloudyDay: "à²®à³‹à²¡ à²•à²µà²¿à²¦ à²µà²¾à²¤à²¾à²µà²°à²£",
     partlyCloudyDay: "à²­à²¾à²—à²¶à²ƒ à²®à³‹à²¡",
+
+    // Weather conditions
+    conditionClear: "à²¬à²¿à²¸à²¿à²²à³",
+    conditionPartlyCloudy: "à²­à²¾à²—à²¶à²ƒ à²®à³‹à²¡",
+    conditionCloudy: "à²®à³‹à²¡",
+    conditionDrizzle: "à²®à²³à³† (à²­à³à²°à²®)",
+    conditionRain: "à²®à²³à³†",
+    conditionThunderstorm: "à²¸à²°à²¿à²®à²¾à²µà²¾à²²à²¬à³‡",
+    conditionFog: "à²¸à³‡à²¨à²²à³‡",
+    conditionSnow: "à²¸à²³à²®à³‡",
+
+    // 48-hour rain & ET0
+    rain48h: "48 à²¦à²¿à²¨à²—à²³ à²®à²³à³†",
+    rainSkipHold: "à²¨à³€à²°à³à²£à²¿à²¸à³à²µ à²¬à²°à³à²µ à²¨à²¿à²°à³€à²•à³à²·à³† ≥ 5 mm à²•à³‡ 48 à²¦à²¿à²¨à²—à²³",
+    rainSkipProceed: "à²®à²³à³† 5 mm à²­à³‡à²¨à³à²¤à²¿ — à²¨à³€à²°à³ à²¨à³‡à²°à²µà²¾à²—à²¿ à²•à³†à²²à²¸ à²®à²¾à²¡à³à²¤à³à²¤à²¿à²¦à³†à²¯à³‡",
+    rainSkipDemo: "à²¸à²°à²¿à²¯à²¾à²—à²¿ à²µà²¿à²§à²µà²¨à³à²¨à³ — à²®à³‡à²°à³ à²•à³‡à²³à²¿ à²®à²³à³† à²¬à²°à³à²µ à²•à³à²·à³‡à²¤à³à²°à²—à²³ à²¤à²¿à²®à³à²® à²‡à²¦à³†à²¯à³‡.",
+    et0: "à²¸à²²à²¹à³† Evapotranspiration (ET0)",
+    et0Label: "à²¯à²¾à²µà³à²¦à³‡ ET0 (Hargreaves à²•à²µà²¿à²¸à³†): {et0} mm/day — à²¸à²²à²¹à³† à²•",
+    et0Demo: "à²¯à²¾à²µà³à²¦à³‡ ET0 (Hargreaves à²•à²µà²¿à²¸à³†): ~3.5 mm/day — à²¸à²²à²¹à³† à²•",
+    et0Disclaimer: "ET0 Hargreaves à²•à²µà²¿à²¸à³† à²µà²¿à²§à²µà²¨à³à²¨à³ — à²®à³‡à²°à³ à²«à³‹à²¨à³.",
+    today: "à²‡à²‚à²¦à³",
+    tempRainChart: "à²¤à²¾à²ªà²®à²¾à²¨ & à²®à²³à³† à²¸à²‚à²­à²µà²¨à³€à²¯à²¤à³† — 5 à²¦à²¿à²¨à²—à²³",
+    chartLegend: "à²¸à¾à° = à²¸à¾à° · à²¬à²¿à²µ = à²¤à²¿à¦ · à²®à²³à³† à²¸à²‚à²­à²µà²¨à³€à²¯à²¤à³† (%) · à²¸à³à²¥à²³à³€à²¯ à²¤à²¾àªà²®à²¾à²¨ °C Ã‚Â· % à²¸à³‡à²°à²¿à²¸à²¿",
 
     // Insights
     insightsTitle: "à²«à²¾à²°à³à²®à³â€Œà²µà³‡à²¦ à²¸à³à²®à²¾à²°à³à²Ÿà³ à²¸à²²à²¹à³†à²—à²³à³",
