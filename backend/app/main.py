@@ -1527,7 +1527,7 @@ def ingest_one(data:ReadingIn,db:Session,user:User)->dict[str,Any]:
 
     reading = SensorReading(
         sensor_id=sensor.id, farm_id=sensor.farm_id, field_id=sensor.field_id,
-        quality_status=quality_status, **normalized,
+        quality_status="valid" if quality_status == "accepted" else quality_status, **normalized,
     )
     db.add(reading)
     if quality_status == "flagged":

@@ -17,6 +17,7 @@ ML_FEATURES = [
     "weekday_cos",
     "hours_since_last_irrigation",
     "irrigation_minutes_past_24h",
+    "crop_growth_stage",
 ]
 
 MODEL_FEATURE_VERSION = "1.0.0"
