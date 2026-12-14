@@ -16,6 +16,8 @@ import {
   Cpu,
   Bell,
   FileText,
+  ShieldAlert,
+  Users,
 } from 'lucide-react';
 
 interface BottomNavProps {
@@ -44,6 +46,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
     { id: 'ml-versioning', label: 'ML Model Versioning', icon: Cpu },
     { id: 'alerts', label: 'Alerts', icon: Bell },
     { id: 'reports', label: 'Reports', icon: FileText },
+    { id: 'technical', label: 'Technical', icon: ShieldAlert },
+    { id: 'sharing', label: 'Sharing', icon: Users },
   ];
 
   const isMoreActive = moreTabs.some((tab) => tab.id === currentTab);

@@ -190,6 +190,38 @@ class IrrigationEvent(Base):
     source: Mapped[str] = mapped_column(String(40), default="manual")
 
 
+# --- Field sharing model ---
+
+class FieldShare(Base):
+    __tablename__ = "field_shares"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    field_id: Mapped[str] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"), index=True)
+    shared_with_user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    shared_by_user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(16), default="view")  # "view" or "manage"
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (UniqueConstraint("field_id", "shared_with_user_id", name="uq_field_share_user"),)
+
+
+# --- Sensor validation log ---
+
+class SensorValidationLog(Base):
+    __tablename__ = "sensor_validation_logs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sensor_id: Mapped[str] = mapped_column(ForeignKey("sensors.id", ondelete="CASCADE"), index=True)
+    farm_id: Mapped[str] = mapped_column(ForeignKey("farms.id", ondelete="CASCADE"), index=True)
+    field_id: Mapped[str] = mapped_column(ForeignKey("fields.id", ondelete="CASCADE"), index=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    soil_moisture: Mapped[Optional[float]] = mapped_column(Float)
+    temperature: Mapped[Optional[float]] = mapped_column(Float)
+    humidity: Mapped[Optional[float]] = mapped_column(Float)
+    rainfall: Mapped[Optional[float]] = mapped_column(Float)
+    quality_status: Mapped[str] = mapped_column(String(16), default="accepted")  # accepted / flagged / rejected
+    rejection_reason: Mapped[Optional[str]] = mapped_column(String(200))
+    validation_rules: Mapped[Optional[str]] = mapped_column(String(200))  # comma-separated rule names triggered
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
 # --- Notification models ---
 
 class Notification(Base):
@@ -648,6 +680,52 @@ class FieldReportRequest(BaseModel):
 
 
 class SensorOut(ORM): id: str; sensor_code: str; farm_id: str; field_id: str; sensor_name: str; sensor_type: str; installation_date: Optional[date]; installation_location: str; status: str; last_seen: Optional[datetime]; created_at: datetime
+
+
+# --- Field sharing schemas ---
+
+class FieldShareIn(BaseModel):
+    shared_with_user_id: str = PydField(min_length=1, max_length=36)
+    role: str = PydField(default="view", min_length=1, max_length=16)  # "view" or "manage"
+
+
+class FieldShareOut(ORM):
+    id: str
+    field_id: str
+    shared_with_user_id: str
+    shared_by_user_id: str
+    role: str
+    created_at: datetime
+
+
+# --- Sensor validation schemas ---
+
+class SensorValidationLogOut(ORM):
+    id: int
+    sensor_id: str
+    farm_id: str
+    field_id: str
+    recorded_at: datetime
+    soil_moisture: Optional[float]
+    temperature: Optional[float]
+    humidity: Optional[float]
+    rainfall: Optional[float]
+    quality_status: str
+    rejection_reason: Optional[str]
+    validation_rules: Optional[str]
+    created_at: datetime
+
+
+class TestReadingInjectIn(BaseModel):
+    sensor_code: str = PydField(min_length=1, max_length=100)
+    soil_moisture: Optional[float] = None
+    temperature: Optional[float] = None
+    humidity: Optional[float] = None
+    rainfall: Optional[float] = None
+    irrigation_status: Optional[bool] = None
+    recorded_at: datetime
+    source: str = PydField(default="test_injector", min_length=1, max_length=64)
+
 
 pwd = CryptContext(schemes=["argon2"], deprecated="auto")
 bearer = HTTPBearer(
@@ -1399,6 +1477,41 @@ def normalize_reading(data:ReadingIn) -> dict[str,Any]:
     if not any(vals[k] is not None for k in ("soil_moisture","temperature","humidity","rainfall")):raise ValueError("at least one measurement is required")
     return {"soil_moisture":m,"temperature":t,"humidity":vals["humidity"],"rainfall":rain,"irrigation_status":vals["irrigation_status"],"recorded_at":stamp,"source_timestamp":stamp,"source":vals["source"]}
 
+
+def _validate_reading_rules(normalized:dict[str,Any], sensor:Sensor, db:Session) -> tuple[str, list[str]]:
+    """Apply sensor validation rules: sudden jump, flatline.
+    Out-of-range is handled by normalize_reading (raises ValueError).
+    Returns (quality_status, rules_triggered)."""
+    rules: list[str] = []
+    moisture = normalized.get("soil_moisture")
+
+    # Rule 1: Sudden jump → flagged (moisture change > 20 from previous reading)
+    if moisture is not None:
+        prev = db.scalar(
+            select(SensorReading.soil_moisture)
+            .where(SensorReading.sensor_id == sensor.id)
+            .order_by(SensorReading.recorded_at.desc())
+            .offset(1)
+        )
+        if prev is not None and abs(moisture - prev) > 20:
+            rules.append("sudden_jump:soil_moisture")
+
+    # Rule 2: Flatline → flagged (same moisture for last 5 readings including this one)
+    if moisture is not None:
+        recent = db.scalars(
+            select(SensorReading.soil_moisture)
+            .where(SensorReading.sensor_id == sensor.id)
+            .order_by(SensorReading.recorded_at.desc())
+            .limit(5)
+        ).all()
+        if len(recent) >= 5 and all(r == moisture for r in recent):
+            rules.append("flatline:soil_moisture")
+
+    if rules:
+        return "flagged", rules
+    return "accepted", []
+
+
 def ingest_one(data:ReadingIn,db:Session,user:User)->dict[str,Any]:
     sensor_query=select(Sensor).join(Farm).where(Farm.farmer_id==user.id)
     sensor_query=sensor_query.where(Sensor.id==data.sensor_id) if data.sensor_id else sensor_query.where(Sensor.sensor_code==data.sensor_code)
@@ -1409,9 +1522,48 @@ def ingest_one(data:ReadingIn,db:Session,user:User)->dict[str,Any]:
     if sensor.status.lower() in {"inactive","disabled"}:raise ValueError("sensor is inactive")
     normalized=normalize_reading(data)
     if db.scalar(select(SensorReading.id).where(SensorReading.sensor_id==sensor.id,SensorReading.recorded_at==normalized["recorded_at"])):raise ValueError("duplicate reading for sensor and timestamp")
-    reading=SensorReading(sensor_id=sensor.id,farm_id=sensor.farm_id,field_id=sensor.field_id,**normalized)
-    db.add(reading);sensor.last_seen=datetime.now(timezone.utc);db.flush()
-    return {"accepted":True,"reading_id":reading.id,"sensor_id":sensor.id,"sensor_code":sensor.sensor_code,"farm_id":sensor.farm_id,"field_id":sensor.field_id,"recorded_at":reading.recorded_at}
+
+    quality_status, rules = _validate_reading_rules(normalized, sensor, db)
+
+    reading = SensorReading(
+        sensor_id=sensor.id, farm_id=sensor.farm_id, field_id=sensor.field_id,
+        quality_status=quality_status, **normalized,
+    )
+    db.add(reading)
+    if quality_status == "flagged":
+        log_entry = SensorValidationLog(
+            sensor_id=sensor.id, farm_id=sensor.farm_id, field_id=sensor.field_id,
+            recorded_at=normalized["recorded_at"],
+            soil_moisture=normalized["soil_moisture"], temperature=normalized["temperature"],
+            humidity=normalized["humidity"], rainfall=normalized["rainfall"],
+            quality_status="flagged", rejection_reason=None,
+            validation_rules=",".join(rules),
+        )
+        db.add(log_entry)
+    sensor.last_seen = datetime.now(timezone.utc)
+    db.flush()
+    return {"accepted": True, "quality_status": quality_status, "validation_rules": rules,
+            "reading_id": reading.id, "sensor_id": sensor.id, "sensor_code": sensor.sensor_code,
+            "farm_id": sensor.farm_id, "field_id": sensor.field_id, "recorded_at": reading.recorded_at}
+
+
+def _log_rejected_reading(sensor: Sensor, data: ReadingIn, db: Session, reason: str) -> None:
+    """Log an out-of-range reading as rejected without storing it as a SensorReading."""
+    try:
+        stamp = data.timestamp.astimezone(timezone.utc)
+    except Exception:
+        stamp = datetime.now(timezone.utc)
+    log_entry = SensorValidationLog(
+        sensor_id=sensor.id, farm_id=sensor.farm_id, field_id=sensor.field_id,
+        recorded_at=stamp,
+        soil_moisture=data.soil_moisture, temperature=data.temperature,
+        humidity=data.humidity, rainfall=data.rainfall,
+        quality_status="rejected", rejection_reason=reason,
+        validation_rules="out_of_range",
+    )
+    db.add(log_entry)
+    db.flush()
+
 
 @app.post("/api/v1/ingestion/readings",status_code=201)
 def ingest(data:ReadingIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
@@ -1433,7 +1585,20 @@ def ingest(data:ReadingIn,db:Session=Depends(get_db),user:User=Depends(current_u
         except Exception as exc:
             log.warning(f"Alert evaluation after ingestion failed for field {result.get('field_id')}: {exc}")
         return result
-    except ValueError as e:db.rollback();log.warning("Rejected reading %s: %s",data.sensor_code,e);raise HTTPException(422,str(e))
+    except ValueError as e:
+        db.rollback()
+        msg = str(e)
+        # Log out-of-range rejections in the validation log
+        if "must be between" in msg or "rainfall must be" in msg:
+            try:
+                sensor = db.scalar(select(Sensor).where(Sensor.sensor_code == data.sensor_code))
+                if sensor:
+                    _log_rejected_reading(sensor, data, db, msg)
+                    commit(db)
+            except Exception:
+                pass
+        log.warning("Rejected reading %s: %s", data.sensor_code, e)
+        raise HTTPException(422, str(e))
     except IntegrityError as e:
         db.rollback()
         constraint = getattr(getattr(e.orig, "diag", None), "constraint_name", None)
@@ -1456,6 +1621,148 @@ def ingest_batch(items:list[ReadingIn]=Body(min_length=1,max_length=500),db:Sess
             log.warning("Rejected batch reading index=%d sensor=%s: %s",i,item.sensor_code,message)
             rejected.append({"index":i,"sensor_code":item.sensor_code,"error":message})
     return {"accepted":accepted,"rejected":rejected,"accepted_count":len(accepted),"rejected_count":len(rejected),"ingested_at":datetime.now(timezone.utc)}
+
+
+# ============================================================
+# Phase 7: Technical View (demo-only) — sensor validation
+# ============================================================
+
+def _is_demo_user(user: User) -> bool:
+    return user.email in {"demo@farmveda.com", "farmveda@demo.com"}
+
+
+@app.get("/api/v1/technical/sensor-validation", response_model=list[SensorValidationLogOut])
+def list_sensor_validation_logs(
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+    sensor_id: Optional[str] = Query(None),
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    """Demo-only: list sensor validation logs (accepted / flagged / rejected)."""
+    if not _is_demo_user(user):
+        raise HTTPException(403, "Technical view is only available for demo accounts")
+    q = select(SensorValidationLog).join(Sensor).join(Farm).where(Farm.farmer_id == user.id)
+    if sensor_id:
+        q = q.where(SensorValidationLog.sensor_id == sensor_id)
+    q = q.order_by(SensorValidationLog.created_at.desc()).offset(offset).limit(limit)
+    return list(db.scalars(q))
+
+
+@app.post("/api/v1/technical/inject-reading", status_code=201)
+def inject_test_reading(
+    data: TestReadingInjectIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Demo-only: inject a test sensor reading. Writes only to demo-account sensors."""
+    if not _is_demo_user(user):
+        raise HTTPException(403, "Test reading injector is only available for demo accounts")
+    from pydantic import TypeAdapter
+
+    reading_in = TypeAdapter(ReadingIn).validate_python({
+        "sensor_code": data.sensor_code,
+        "soil_moisture": data.soil_moisture,
+        "temperature": data.temperature,
+        "humidity": data.humidity,
+        "rainfall": data.rainfall,
+        "irrigation_status": data.irrigation_status,
+        "timestamp": data.recorded_at,
+        "source": data.source,
+    })
+    try:
+        result = ingest_one(reading_in, db, user)
+        commit(db)
+        return result
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(422, str(e))
+
+
+# ============================================================
+# Phase 7: Field Sharing — view and manage roles
+# ============================================================
+
+def _check_field_access(db: Session, field_id: str, user: User, require_manage: bool = False) -> Field:
+    """Check if user has access to a field (owner, or share with view/manage role)."""
+    field = db.scalar(select(Field).join(Farm).where(Field.id == field_id, Farm.farmer_id == user.id))
+    if field:
+        return field
+    share = db.scalar(select(FieldShare).where(FieldShare.field_id == field_id, FieldShare.shared_with_user_id == user.id))
+    if not share:
+        raise HTTPException(404, "Field not found or not shared with you")
+    if require_manage and share.role != "manage":
+        raise HTTPException(403, "Manage role required for this action")
+    return db.scalar(select(Field).where(Field.id == field_id))
+
+
+@app.get("/api/v1/fields/{field_id}/shares", response_model=list[FieldShareOut])
+def list_field_shares(
+    field_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """List shares for a field (owner only)."""
+    field = _check_field_access(db, field_id, user, require_manage=True)
+    return list(db.scalars(select(FieldShare).where(FieldShare.field_id == field_id)))
+
+
+@app.post("/api/v1/fields/{field_id}/shares", response_model=FieldShareOut, status_code=201)
+def create_field_share(
+    field_id: str,
+    data: FieldShareIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Share a field with another user (owner only)."""
+    field = _check_field_access(db, field_id, user, require_manage=True)
+    if data.role not in {"view", "manage"}:
+        raise HTTPException(400, "role must be 'view' or 'manage'")
+    target = db.get(User, data.shared_with_user_id)
+    if not target:
+        raise HTTPException(404, "Target user not found")
+    existing = db.scalar(select(FieldShare).where(FieldShare.field_id == field_id, FieldShare.shared_with_user_id == data.shared_with_user_id))
+    if existing:
+        existing.role = data.role
+        commit(db)
+        return existing
+    share = FieldShare(field_id=field_id, shared_with_user_id=data.shared_with_user_id,
+                       shared_by_user_id=user.id, role=data.role)
+    db.add(share)
+    commit(db)
+    return share
+
+
+@app.delete("/api/v1/fields/{field_id}/shares/{share_id}", status_code=204)
+def delete_field_share(
+    field_id: str,
+    share_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Revoke a field share (owner only)."""
+    field = _check_field_access(db, field_id, user, require_manage=True)
+    share = db.scalar(select(FieldShare).where(FieldShare.id == share_id, FieldShare.field_id == field_id))
+    if not share:
+        raise HTTPException(404, "Share not found")
+    db.delete(share)
+    commit(db)
+
+
+@app.get("/api/v1/fields/{field_id}/access")
+def check_field_access(
+    field_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Check current user's access level to a field."""
+    field = db.scalar(select(Field).join(Farm).where(Field.id == field_id, Farm.farmer_id == user.id))
+    if field:
+        return {"field_id": field_id, "access": "owner", "role": "manage"}
+    share = db.scalar(select(FieldShare).where(FieldShare.field_id == field_id, FieldShare.shared_with_user_id == user.id))
+    if share:
+        return {"field_id": field_id, "access": "shared", "role": share.role}
+    raise HTTPException(404, "Field not found or not shared with you")
 
 def field_readings(db:Session,field_id:str,from_at:Optional[datetime],to_at:Optional[datetime],limit:int=1000):
     q=select(SensorReading).where(SensorReading.field_id==field_id)

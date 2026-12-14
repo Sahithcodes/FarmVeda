@@ -66,6 +66,10 @@ import { RainSkipCard } from './components/irrigation/RainSkipCard';
 
 import { ReportsView } from './components/reports/ReportsView';
 
+import { TechnicalView } from './components/technical/TechnicalView';
+
+import { FieldSharing } from './components/sharing/FieldSharing';
+
 import { WeatherOverview } from './components/weather/WeatherOverview';
 
 import { ScheduleTimeline } from './components/schedule/ScheduleTimeline';
@@ -1393,6 +1397,14 @@ export const AppContent: React.FC = () => {
               selectedFarmId={selectedFarmId}
               selectedFieldId={selectedFieldId}
             />
+          )}
+
+          {/* 15. TECHNICAL VIEW (demo-only) */}
+          {currentTab === 'technical' && <TechnicalView />}
+
+          {/* 16. FIELD SHARING */}
+          {currentTab === 'sharing' && selectedFieldId && (
+            <FieldSharing fieldId={selectedFieldId} />
           )}
 
         </main>

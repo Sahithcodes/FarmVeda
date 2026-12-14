@@ -542,4 +542,79 @@ export const apiClient = {
     }
     return response.blob();
   },
+
+  // --- Phase 7: Technical View (demo-only) — sensor validation ---
+  async listSensorValidationLogs(params?: { sensor_id?: string; limit?: number; offset?: number }, signal?: AbortSignal) {
+    const qs = new URLSearchParams();
+    if (params?.sensor_id) qs.set("sensor_id", params.sensor_id);
+    if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+    if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+    const url = `/api/v1/technical/sensor-validation${qs.toString() ? `?${qs}` : ""}`;
+    return this.request<Array<{
+      id: number;
+      sensor_id: string;
+      farm_id: string;
+      field_id: string;
+      recorded_at: string;
+      soil_moisture: number | null;
+      temperature: number | null;
+      humidity: number | null;
+      rainfall: number | null;
+      quality_status: string;
+      rejection_reason: string | null;
+      validation_rules: string | null;
+      created_at: string;
+    }>>(url, {}, signal);
+  },
+  async injectTestReading(data: {
+    sensor_code: string;
+    soil_moisture?: number | null;
+    temperature?: number | null;
+    humidity?: number | null;
+    rainfall?: number | null;
+    irrigation_status?: boolean | null;
+    recorded_at: string;
+    source?: string;
+  }, signal?: AbortSignal) {
+    return this.request<{
+      accepted: boolean;
+      quality_status: string;
+      rejection_reason: string | null;
+      validation_rules: string[];
+      sensor_id: string;
+      sensor_code: string;
+      farm_id: string;
+      field_id: string;
+      recorded_at: string;
+      reading_id?: number;
+    }>("/api/v1/technical/inject-reading", { method: "POST", body: JSON.stringify(data) }, signal);
+  },
+
+  // --- Phase 7: Field Sharing ---
+  async listFieldShares(fieldId: string, signal?: AbortSignal) {
+    return this.request<Array<{
+      id: string;
+      field_id: string;
+      shared_with_user_id: string;
+      shared_by_user_id: string;
+      role: string;
+      created_at: string;
+    }>>(`/fields/${encodeURIComponent(fieldId)}/shares`, {}, signal);
+  },
+  async createFieldShare(fieldId: string, data: { shared_with_user_id: string; role: "view" | "manage" }, signal?: AbortSignal) {
+    return this.request<{
+      id: string;
+      field_id: string;
+      shared_with_user_id: string;
+      shared_by_user_id: string;
+      role: string;
+      created_at: string;
+    }>(`/fields/${encodeURIComponent(fieldId)}/shares`, { method: "POST", body: JSON.stringify(data) }, signal);
+  },
+  async deleteFieldShare(fieldId: string, shareId: string, signal?: AbortSignal) {
+    return this.request<void>(`/fields/${encodeURIComponent(fieldId)}/shares/${encodeURIComponent(shareId)}`, { method: "DELETE" }, signal);
+  },
+  async checkFieldAccess(fieldId: string, signal?: AbortSignal) {
+    return this.request<{ field_id: string; access: string; role: string }>(`/fields/${encodeURIComponent(fieldId)}/access`, {}, signal);
+  },
 };
