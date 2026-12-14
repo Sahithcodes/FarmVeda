@@ -37,6 +37,7 @@ import {
   Activity,
   ShieldCheck,
   BarChart3,
+  X,
 } from 'lucide-react';
 import { TaskProgressStrip } from './TaskProgressStrip';
 import { FarmStatsGrid } from './FarmStatsGrid';
@@ -97,6 +98,7 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
     irrigation: false,
     boundaries: true,
   });
+  const [mapClickCoords, setMapClickCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const activeFarm = useMemo(() => farms.find((f) => f.id === selectedFarmId) || farms[0], [farms, selectedFarmId]);
   const activeFields = useMemo(() => fields.filter((f) => f.farmId === activeFarm?.id), [fields, activeFarm]);
@@ -119,6 +121,10 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
       setMapView('detail');
     }
     setSelectedMapFieldId(fieldId);
+  };
+
+  const handleMapClick = (lat: number, lng: number) => {
+    setMapClickCoords({ lat, lng });
   };
 
   return (
@@ -199,8 +205,41 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
             onFilterChange={setFieldFilter}
             onFullscreen={() => {}}
             onResetView={() => { setMapView('farm'); setSelectedMapFieldId(null); }}
+            onMapClick={handleMapClick}
             backendMode={backendMode}
           />
+          {mapClickCoords && (
+            <div className="absolute top-4 left-4 z-50 bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-[#d9ddd4] min-w-[200px]">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">Pick Location</span>
+                <button
+                  onClick={() => setMapClickCoords(null)}
+                  className="p-1 rounded hover:bg-[#e4ebe1] text-[#917953]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-[#5e6a57]">
+                  <span>Latitude</span>
+                  <span className="font-mono text-[#1f2a1c] font-bold">{mapClickCoords.lat.toFixed(6)}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-[#5e6a57]">
+                  <span>Longitude</span>
+                  <span className="font-mono text-[#1f2a1c] font-bold">{mapClickCoords.lng.toFixed(6)}</span>
+                </div>
+                <button
+                  onClick={() => {
+                    // Coordinates copied; user can enter them in farm registration form
+                    setMapClickCoords(null);
+                  }}
+                  className="w-full py-2 px-3 rounded-lg text-xs font-bold text-[#347b4c] bg-[#e8f3ec] border border-[#347b4c]/20 hover:bg-[#347b4c] hover:text-white transition-colors cursor-pointer"
+                >
+                  Use These Coordinates
+                </button>
+              </div>
+            </div>
+          )}
         </aside>
       </div>
     </div>

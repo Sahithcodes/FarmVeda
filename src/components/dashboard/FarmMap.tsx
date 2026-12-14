@@ -1,5 +1,16 @@
-﻿import React, { useState, useRef, useEffect, useMemo } from 'react';
+﻿import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { Map, LatLngBounds, divIcon } from 'leaflet';
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  CircleMarker,
+  useMapEvents,
+} from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useLanguage } from '../../i18n/LanguageContext';
+import type { Farm, Field, Sensor, SensorReading as BaseSensorReading } from '../../types';
 import {
   MapPin,
   Droplets,
@@ -25,30 +36,17 @@ import {
   Plus,
   Target,
   Info,
+  Satellite,
 } from 'lucide-react';
-import type { Farm, Field, Sensor, SensorReading as BaseSensorReading } from '../../types';
 
-// Extended types for map visualization
 interface MapField extends Field {
   latitude?: number;
   longitude?: number;
-  boundary?: Array<{ lat: number; lng: number }>;
-  center?: { x: number; y: number };
-  isReal?: boolean;
-  schematic?: boolean;
 }
 
 interface MapSensor extends Sensor {
   latitude?: number;
   longitude?: number;
-  x?: number;
-  y?: number;
-  isReal?: boolean;
-}
-
-interface MapSensorReading {
-  moisturePercent?: number;
-  soilMoisture?: number;
 }
 
 interface FarmMapProps {
@@ -62,6 +60,7 @@ interface FarmMapProps {
   mapView: 'farm' | 'field' | 'detail';
   mapLayers: Record<string, boolean>;
   fieldFilter: string;
+  activeFarm?: Farm | undefined;
   onFieldSelect: (fieldId: string) => void;
   onMapFieldClick: (fieldId: string) => void;
   onViewChange: (view: 'farm' | 'field' | 'detail') => void;
@@ -70,16 +69,104 @@ interface FarmMapProps {
   onFullscreen: () => void;
   onResetView: () => void;
   backendMode: boolean;
+  onMapClick?: (lat: number, lng: number) => void;
 }
 
-interface FarmMapViewProps extends FarmMapProps {
-  fields: Field[];
-  sensors: Sensor[];
-  latestReading?: BaseSensorReading;
-  activeFarm: Farm | undefined;
+// MapTiler configuration (same pattern as DashboardView.tsx)
+const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY ?? '';
+const MAPTILER_STREET_URL = `https://api.maptiler.com/maps/streets/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
+const MAPTILER_SATELLITE_URL = `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
+const MAPTILER_ATTRIBUTION =
+  '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">© MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>';
+
+const DEFAULT_CENTER: [number, number] = [20.5937, 78.9629]; // India centre
+const ZOOM_FARM = 15;
+const ZOOM_ALL = 6;
+const MAX_ZOOM = 18;
+
+const TARGET_LOW = 45;
+const TARGET_HIGH = 75;
+
+function getFieldMoisture(field: Field, latestReading?: BaseSensorReading): number | null {
+  const reading = latestReading && latestReading.fieldId === field.id ? latestReading : null;
+  return reading?.soilMoisture ?? reading?.moisturePercent ?? null;
 }
 
-const FarmMapView: React.FC<FarmMapViewProps> = ({
+function getFieldStatus(moisture: number | null): string {
+  if (moisture === null) return 'unknown';
+  if (moisture < TARGET_LOW) return 'dry';
+  if (moisture > TARGET_HIGH) return 'wet';
+  return 'optimal';
+}
+
+function getStatusColor(status: string): string {
+  switch (status) {
+    case 'dry': return '#F4B740';
+    case 'wet': return '#3AA86B';
+    case 'optimal': return '#347b4c';
+    default: return '#917953';
+  }
+}
+
+function getStatusLabel(status: string): string {
+  switch (status) {
+    case 'dry': return 'Needs Water';
+    case 'wet': return 'Saturated';
+    case 'optimal': return 'Optimal';
+    default: return 'No Data';
+  }
+}
+
+function getFieldMarkerIcon(status: string) {
+  const color = getStatusColor(status);
+  return divIcon({
+    className: 'farm-field-marker',
+    html: `
+      <div style="
+        display:flex; align-items:center; justify-content:center;
+        width:28px; height:28px; border-radius:50%;
+        background:${color}; border:3px solid #ffffff; box-shadow:0 2px 6px rgba(0,0,0,0.3);
+      ">
+        <div style="width:14px; height:14px; border-radius:50%; background:#ffffff; border:2px solid ${color};"></div>
+      </div>
+    `,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
+  });
+}
+
+function getSensorIcon(status: string) {
+  const isOnline = status === 'online' || status === 'active';
+  const color = isOnline ? '#347b4c' : '#E5533B';
+  return divIcon({
+    className: 'farm-sensor-marker',
+    html: `
+      <div style="
+        display:flex; align-items:center; justify-content:center;
+        width:20px; height:20px; border-radius:50%;
+        background:${color}; border:2px solid #ffffff; box-shadow:0 1px 4px rgba(0,0,0,0.3);
+      ">
+        <div style="width:8px; height:8px; border-radius:50%; background:#ffffff;"></div>
+      </div>
+    `,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+    popupAnchor: [0, -10],
+  });
+}
+
+// Invisible leaflet layer that forwards map click events to a callback prop.
+function MapClickListener({ onMapClick }: { onMapClick?: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click: (e: any) => {
+      if (onMapClick) onMapClick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
+
+export const FarmMap: React.FC<FarmMapProps> = ({
   farms,
   fields,
   sensors,
@@ -90,7 +177,6 @@ const FarmMapView: React.FC<FarmMapViewProps> = ({
   mapView,
   mapLayers,
   fieldFilter,
-  activeFarm,
   onFieldSelect,
   onMapFieldClick,
   onViewChange,
@@ -99,321 +185,355 @@ const FarmMapView: React.FC<FarmMapViewProps> = ({
   onFullscreen,
   onResetView,
   backendMode,
+  onMapClick,
 }) => {
   const { t, language } = useLanguage();
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const mapRef = useRef<Map | null>(null);
+  const [mapTiles, setMapTiles] = useState<'street' | 'satellite'>('street');
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [hoveredFieldId, setHoveredFieldId] = useState<string | null>(null);
-  const [showLegend, setShowLegend] = useState(true);
-  const [showMoistureSummary, setShowMoistureSummary] = useState(true);
+
+  const activeFarm = farms.find((f) => f.id === selectedFarmId) || farms[0];
+  const activeFields = fields.filter(
+    (f) => f.farmId === (activeFarm?.id || selectedFarmId)
+  );
 
   const filteredFields = useMemo(() => {
-    let result = fields;
+    let result = activeFields;
     if (fieldFilter !== 'all') {
       result = result.filter((f) => f.cropType === fieldFilter);
     }
     return result;
-  }, [fields, fieldFilter]);
+  }, [activeFields, fieldFilter]);
 
   const cropTypes = useMemo(() => {
-    return [...new Set(fields.map((f) => f.cropType))].filter(Boolean);
-  }, [fields]);
-
-  // Generate field geometries (schematic if no real coordinates)
-  const fieldGeometries = useMemo(() => {
-    return filteredFields.map((field, index) => {
-      const fieldMap = field as MapField;
-      const hasRealCoords = fieldMap.latitude != null && fieldMap.longitude != null;
-
-      if (hasRealCoords) {
-        return {
-          ...fieldMap,
-          geometry: {
-            type: 'Point',
-            coordinates: [fieldMap.longitude!, fieldMap.latitude!],
-          },
-          isReal: true,
-        };
-      }
-
-      // Generate schematic hexagonal field layouts - better distribution
-      const cols = 3;
-      const row = Math.floor(index / cols);
-      const col = index % cols;
-      const baseX = 80 + col * 200;
-      const baseY = 80 + row * 160;
-
-      // Create a hexagonal field shape
-      const centerX = baseX + 70;
-      const centerY = baseY + 55;
-      const radius = 50;
-
-      const points: number[][] = [];
-      for (let i = 0; i < 6; i++) {
-        const angle = (i * Math.PI / 3) - Math.PI / 6;
-        points.push([
-          centerX + radius * Math.cos(angle),
-          centerY + radius * Math.sin(angle),
-        ]);
-      }
-
-      const closedPoints = [...points, points[0]];
-
-      return {
-        ...fieldMap,
-        geometry: {
-          type: 'Polygon',
-          coordinates: [closedPoints],
-        },
-        center: { x: centerX, y: centerY },
-        isReal: false,
-        schematic: true,
-      };
-    });
+    return [...new Set(filteredFields.map((f) => f.cropType))].filter(Boolean);
   }, [filteredFields]);
 
-  const sensorMarkers = useMemo(() => {
-    return sensors
-      .filter((s) => filteredFields.some((f) => f.id === s.fieldId))
-      .map((sensor) => {
-        const field = filteredFields.find((f) => f.id === sensor.fieldId) as MapField | undefined;
-        if (!field) return null;
+  const farmCoords: [number, number] | null =
+    activeFarm?.latitude != null && activeFarm?.longitude != null
+      ? [activeFarm.latitude, activeFarm.longitude]
+      : null;
+  const mapCenter = farmCoords || DEFAULT_CENTER;
+  const mapZoom = farmCoords ? ZOOM_FARM : ZOOM_ALL;
 
-        const sensorMap = sensor as MapSensor;
-        if (sensorMap.latitude != null && sensorMap.longitude != null) {
-          return { ...sensorMap, x: sensorMap.longitude!, y: sensorMap.latitude!, isReal: true };
-        }
+  const mapKey = `${farmCoords?.join(',') ?? 'default'}-${mapTiles}`;
 
-        if (field?.center) {
-          return {
-            ...sensor,
-            x: field.center.x + (Math.random() - 0.5) * 30,
-            y: field.center.y + (Math.random() - 0.5) * 30,
-            isReal: false,
-          };
-        }
+  const hasMapKey = MAPTILER_KEY.length > 0 && !MAPTILER_KEY.includes('replace-with');
+  const tileUrl = mapTiles === 'street' ? MAPTILER_STREET_URL : MAPTILER_SATELLITE_URL;
 
-        return null;
-      }).filter(Boolean);
-  }, [sensors, filteredFields]);
+  const fieldsWithCoords = filteredFields.filter(
+    (f) => f.latitude != null && f.longitude != null
+  );
+  const fieldsWithoutCoords = filteredFields.filter(
+    (f) => f.latitude == null || f.longitude == null
+  );
 
-  // Transform functions for pan/zoom
-  const getTransform = () => {
-    return `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
-  };
+  const tileAttribution = MAPTILER_ATTRIBUTION;
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const rect = mapContainerRef.current?.getBoundingClientRect();
-    if (!rect) return;
+  // Re-centre + invalidate size on mount and resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (mapRef.current) {
+        mapRef.current.invalidateSize();
+      }
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [mapKey]);
 
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-    const newZoom = Math.max(0.3, Math.min(3, zoom * zoomFactor));
-
-    // Zoom towards mouse position
-    const newPanX = mouseX - (mouseX - pan.x) * (newZoom / zoom);
-    const newPanY = mouseY - (mouseY - pan.y) * (newZoom / zoom);
-
-    setZoom(newZoom);
-    setPan({ x: newPanX, y: newPanY });
-  };
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDragging) return;
-    setPan({
-      x: e.clientX - dragStart.x,
-      y: e.clientY - dragStart.y,
-    });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
+  // Fullscreen toggle
+  const toggleFullscreen = useCallback(() => {
+    const el = mapContainerRef.current;
+    if (!el) return;
+    if (isFullscreen) {
+      document.exitFullscreen?.();
+    } else {
+      el.requestFullscreen?.();
+    }
+  }, [isFullscreen]);
 
   useEffect(() => {
-    window.addEventListener('mousemove', handleMouseMove as EventListener);
-    window.addEventListener('mouseup', handleMouseUp as EventListener);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove as EventListener);
-      window.removeEventListener('mouseup', handleMouseUp as EventListener);
-    };
-  }, [isDragging, dragStart]);
+    const handler = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handler);
+    return () => document.removeEventListener('fullscreenchange', handler);
+  }, []);
 
-  const getFieldColor = (field: Field) => {
-    const cropColors: Record<string, string> = {
-      Rice: '#64D995',
-      Wheat: '#F4B740',
-      Cotton: '#E5533B',
-      Maize: '#F4B740',
-      Sugarcane: '#347b4c',
-      Tomato: '#E5533B',
-      Groundnut: '#F4B740',
-      default: '#347b4c',
-    };
-    return cropColors[field.cropType || ''] || cropColors.default;
-  }
+  // Locate user
+  const locateUser = useCallback(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const { latitude, longitude } = pos.coords;
+      if (mapRef.current) {
+        mapRef.current.flyTo([latitude, longitude], 15);
+      }
+    });
+  }, []);
 
-  const getFieldMoisture = (fieldId: string) => {
-    const sensor = sensors.find((s) => s.fieldId === fieldId);
-    if (!sensor) return null;
-    // In real app, fetch latest reading for this sensor
-    return latestReading?.moisturePercent ?? null;
-  };
-
-  const getFieldStatus = (field: Field) => {
-    const moisture = getFieldMoisture(field.id);
-    if (moisture === null) return 'unknown';
-    if (moisture < 40) return 'dry';
-    if (moisture > 80) return 'wet';
-    return 'optimal';
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'dry': return '#F4B740';
-      case 'wet': return '#3AA86B';
-      case 'optimal': return '#347b4c';
-      default: return '#917953';
+  // Fit all farms/fields with coords
+  const fitAllFarms = useCallback(() => {
+    if (!mapRef.current) return;
+    const coords = fields
+      .filter((f) => f.latitude != null && f.longitude != null)
+      .map((f) => [f.latitude, f.longitude] as [number, number]);
+    if (coords.length > 0) {
+      const bounds = new LatLngBounds(coords);
+      mapRef.current.fitBounds(bounds.pad(0.15));
     }
-  };
+  }, [fields]);
 
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'dry': return 'Needs Water';
-      case 'wet': return 'Saturated';
-      case 'optimal': return 'Optimal';
-      default: return 'Unknown';
-    }
-  };
+  const getFieldPopupContent = (field: Field) => {
+    const moisture = getFieldMoisture(field, latestReading);
+    const status = getFieldStatus(moisture);
+    const statusColor = getStatusColor(status);
+    const sensor = sensors.find((s) => s.fieldId === field.id);
+    const sensorStatus = sensor?.status || 'offline';
 
-  const fieldsNeedingAttention = filteredFields.filter(f => {
-    const status = getFieldStatus(f);
-    return status === 'dry' || status === 'wet';
-  }).length;
-
-  if (fields.length === 0) {
     return (
-      <div className="dashboard-card flex-1 flex items-center justify-center">
-        <div className="empty-state text-center">
-          <div className="empty-state-icon bg-[#f4b740]/15 text-[#F4B740] mx-auto">
-            <MapPin className="w-8 h-8" />
+      <div className="min-w-[200px] p-2 bg-[#ffffff] rounded-xl shadow-xl border border-[#e2e8ea]">
+        <div className="flex items-start justify-between mb-2">
+          <div>
+            <h4 className="font-bold text-sm text-[#1f2a1c] fv-wrap">
+              {field.name || field.fieldName || 'Field'}
+            </h4>
+            <p className="text-[10px] text-[#5e6a57] font-medium uppercase tracking-wider mb-1">
+              {field.cropType || '—'}
+            </p>
+            <p className="text-[10px] text-[#917953]">
+              {field.soilType || '—'} • {field.areaAcres ?? field.fieldArea ?? 0} ac
+            </p>
           </div>
-          <h3 className="empty-state-title">No Fields Mapped</h3>
-          <p className="empty-state-message max-w-xs">
-            Add fields to your farm to visualize them on the map. Fields will appear here with their crop types, soil moisture status, and sensor locations.
-          </p>
-          <button className="empty-state-action mx-auto">
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add First Field</span>
+          <span
+            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+              moisture == null
+                ? 'border-[#917953]/30 text-[#917953] bg-[#917953]/10'
+                : status === 'dry'
+                ? 'border-[#f4b740]/30 text-[#f4b740] bg-[#f4b740]/10'
+                : status === 'wet'
+                ? 'border-[#3aa86b]/30 text-[#3aa86b] bg-[#3aa86b]/10'
+                : 'border-[#347b4c]/30 text-[#347b4c] bg-[#347b4c]/10'
+            }`}
+          >
+            {getStatusLabel(status)}
+          </span>
+        </div>
+
+        {moisture != null && (
+          <div className="mb-2">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs text-[#5e6a57] font-semibold">Soil Moisture</span>
+              <span className={`text-sm font-bold ${getStatusColor(status)}`}>
+                {moisture.toFixed(0)}%
+              </span>
+            </div>
+            <div className="h-1.5 bg-[#e4ebe1] rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  backgroundColor: statusColor,
+                  width: `${Math.min(100, Math.max(0, moisture))}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {sensor && (
+          <div className="flex items-center gap-2 text-xs text-[#5e6a57]">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                sensorStatus === 'online' || sensorStatus === 'active'
+                  ? 'bg-[#347b4c]'
+                  : 'bg-[#e5533b]'
+              }`}
+            />
+            <span>{sensor.sensorCode || sensor.sensorName || 'Sensor'} • {sensorStatus}</span>
+          </div>
+        )}
+
+        <div className="mt-2 pt-2 border-t border-[#e2e8ea]/50">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onFieldSelect(field.id);
+            }}
+            className="w-full py-2 px-3 rounded-lg text-xs font-bold text-[#347b4c] bg-[#e8f3ec] border border-[#347b4c]/20 hover:bg-[#347b4c] hover:text-white transition-colors cursor-pointer"
+          >
+            View Field Details
           </button>
+        </div>
+      </div>
+    );
+  };
+
+  if (filteredFields.length === 0 && fields.length === 0) {
+    return (
+      <div className="dashboard-card flex-1 flex flex-col overflow-hidden">
+        <div className="farm-map-header flex items-center justify-between pb-3 border-b border-[#d9ddd4]">
+          <h2 className="farm-map-header-title">Farm Map</h2>
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="empty-state text-center">
+            <div className="empty-state-icon bg-[#f4b740]/15 text-[#F4B740] mx-auto">
+              <MapPin className="w-8 h-8" />
+            </div>
+            <h3 className="empty-state-title">No Fields Registered</h3>
+            <p className="empty-state-message max-w-xs">
+              Register a farm and add fields to visualize them on the map.
+            </p>
+            <button className="empty-state-action mx-auto">
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register First Farm</span>
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  // Determine which field is selected for detail panel
-  const selectedFieldData = filteredFields.find(f => f.id === selectedMapFieldId);
-  const selectedFieldMoisture = selectedFieldData ? getFieldMoisture(selectedFieldData.id) : null;
-  const selectedFieldStatus = selectedFieldData ? getFieldStatus(selectedFieldData) : null;
-
   return (
     <div className="dashboard-card flex-1 flex flex-col overflow-hidden">
-      {/* Map Header - Clean Toolbar */}
-      <div className="farm-map-header">
-        <div className="farm-map-header-primary">
-          <h2 className="farm-map-header-title">Farm Map</h2>
-          {activeFarm && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#e4ebe1] text-[#347b4c]">
-              {filteredFields.length} {filteredFields.length === 1 ? 'Field' : 'Fields'}
-            </span>
-          )}
-          {cropTypes.length > 1 && (
-            <div className="relative ml-2">
-              <Filter className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#917953]" />
-              <select
-                value={fieldFilter}
-                onChange={(e) => onFilterChange(e.target.value)}
-                className="pl-9 pr-7 py-1.5 bg-[#f7f6f0] border border-[#d9ddd4] rounded-xl text-xs font-medium text-[#202a23] focus:outline-none focus:border-[#347b4c] focus:ring-2 focus:ring-[#347b4c]/20 appearance-none cursor-pointer min-w-[120px]"
+      {/* Map Header - Toolbar */}
+      <div className="farm-map-header flex-shrink-0">
+        <div className="farm-map-header-primary flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#d9ddd4]">
+          <div className="flex items-center gap-2">
+            <h2 className="farm-map-header-title">Farm Map</h2>
+            {activeFarm && (
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#e4ebe1] text-[#347b4c]">
+                {filteredFields.length} {filteredFields.length === 1 ? 'Field' : 'Fields'}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {cropTypes.length > 1 && (
+              <div className="relative hidden sm:block">
+                <Filter className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#917953]" />
+                <select
+                  value={fieldFilter}
+                  onChange={(e) => onFilterChange(e.target.value)}
+                  className="pl-9 pr-7 py-1.5 bg-[#f7f6f0] border border-[#d9ddd4] rounded-xl text-xs font-medium text-[#202a23] focus:outline-none focus:border-[#347b4c] focus:ring-2 focus:ring-[#347b4c]/20 appearance-none cursor-pointer min-w-[120px]"
+                >
+                  <option value="all">All Crops</option>
+                  {cropTypes.map((crop) => (
+                    <option key={crop} value={crop}>{crop}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Basemap toggle */}
+            <div className="flex gap-1">
+              <button
+                onClick={() => setMapTiles('street')}
+                className={`min-h-[36px] min-w-[36px] px-2.5 py-1 rounded-xl text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#347b4c] ${
+                  mapTiles === 'street'
+                    ? 'bg-[#347b4c] text-white shadow-sm'
+                    : 'bg-[#f7f6f0] text-[#917953] border border-[#d9ddd4]'
+                }`}
+                aria-label="Street view"
               >
-                <option value="all">All Crops</option>
-                {cropTypes.map((crop) => (
-                  <option key={crop} value={crop}>{crop}</option>
-                ))}
-              </select>
+                Street
+              </button>
+              <button
+                onClick={() => setMapTiles('satellite')}
+                className={`min-h-[36px] min-w-[36px] px-2.5 py-1 rounded-xl text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#347b4c] ${
+                  mapTiles === 'satellite'
+                    ? 'bg-[#347b4c] text-white shadow-sm'
+                    : 'bg-[#f7f6f0] text-[#917953] border border-[#d9ddd4]'
+                }`}
+                aria-label="Satellite view"
+              >
+                Satellite
+              </button>
             </div>
-          )}
+          </div>
         </div>
 
-        <div className="farm-map-header-secondary">
-          <div className="farm-map-toolbar">
-            {/* Layer Toggles */}
-            <div className="farm-map-toolbar-group" role="group" aria-label="Map layers">
-              {[
-                { key: 'sensors', label: 'Sensors', icon: Wifi, activeIcon: WifiOff },
-                { key: 'moistureZones', label: 'Moisture', icon: DropletsIcon },
-                { key: 'cropRows', label: 'Crop Rows', icon: Sun },
-                { key: 'boundaries', label: 'Boundaries', icon: MapPin },
-              ].map((layer) => (
-                <button
-                  key={layer.key}
-                  onClick={() => onLayerToggle(layer.key, !mapLayers[layer.key])}
-                  className={`farm-map-toolbar-btn ${mapLayers[layer.key] ? 'active' : ''}`}
-                  title={layer.label}
-                  aria-pressed={mapLayers[layer.key]}
-                >
-                  <layer.icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{layer.label}</span>
-                </button>
-              ))}
-            </div>
+        <div className="farm-map-header-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+          {/* Layer Toggles */}
+          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label="Map layers">
+            {[
+              { key: 'sensors', label: 'Sensors', icon: Wifi, activeIcon: WifiOff },
+              { key: 'boundaries', label: 'Boundaries', icon: MapPin },
+              { key: 'moistureZones', label: 'Moisture', icon: DropletsIcon },
+            ].map((layer) => (
+              <button
+                key={layer.key}
+                onClick={() => onLayerToggle(layer.key, !mapLayers[layer.key])}
+                className={`farm-map-toolbar-btn px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                  mapLayers[layer.key]
+                    ? 'bg-[#347b4c] text-white shadow-sm'
+                    : 'bg-[#f7f6f0] text-[#917953] border border-[#d9ddd4]'
+                }`}
+                title={layer.label}
+                aria-pressed={mapLayers[layer.key]}
+              >
+                <layer.icon className="w-3.5 h-3.5" />
+                <span className="ml-1.5 hidden sm:inline">{layer.label}</span>
+              </button>
+            ))}
+          </div>
 
-            {/* View Controls */}
-            <div className="farm-map-toolbar-group" role="group" aria-label="Map view">
-              {[
-                { key: 'farm', label: 'Farm', icon: Target },
-                { key: 'field', label: 'Field', icon: MapPin },
-                { key: 'detail', label: 'Detail', icon: Info },
-              ].map((view) => (
-                <button
-                  key={view.key}
-                  onClick={() => onViewChange(view.key as 'farm' | 'field' | 'detail')}
-                  className={`farm-map-toolbar-btn ${mapView === view.key ? 'active' : ''}`}
-                  aria-pressed={mapView === view.key}
-                >
-                  <view.icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{view.label}</span>
-                </button>
-              ))}
-            </div>
+          {/* View Controls */}
+          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label="Map view">
+            {[
+              { key: 'farm', label: 'Farm', icon: Target },
+              { key: 'field', label: 'Field', icon: MapPin },
+              { key: 'detail', label: 'Detail', icon: Info },
+            ].map((view) => (
+              <button
+                key={view.key}
+                onClick={() => onViewChange(view.key as 'farm' | 'field' | 'detail')}
+                className={`farm-map-toolbar-btn px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                  mapView === view.key
+                    ? 'bg-[#347b4c] text-white shadow-sm'
+                    : 'bg-[#f7f6f0] text-[#917953] border border-[#d9ddd4]'
+                }`}
+                aria-pressed={mapView === view.key}
+              >
+                <view.icon className="w-3.5 h-3.5" />
+                <span className="ml-1.5 hidden sm:inline">{view.label}</span>
+              </button>
+            ))}
+          </div>
 
-            {/* Zoom Controls */}
-            <div className="farm-map-toolbar-group" role="group" aria-label="Zoom controls">
-              <button onClick={() => setZoom(Math.max(0.3, zoom - 0.2))} className="farm-map-toolbar-btn p-2" aria-label="Zoom Out">
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <span className="px-2 text-xs font-mono text-[#917953]">{Math.round(zoom * 100)}%</span>
-              <button onClick={() => setZoom(Math.min(3, zoom + 0.2))} className="farm-map-toolbar-btn p-2" aria-label="Zoom In">
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              <button onClick={onResetView} className="farm-map-toolbar-btn p-2" aria-label="Reset View" title="Reset View">
-                <RotateCcw className="w-4 h-4" />
-              </button>
-              <button onClick={onFullscreen} className="farm-map-toolbar-btn p-2" aria-label="Fullscreen" title="Fullscreen">
-                <Maximize2 className="w-4 h-4" />
-              </button>
-            </div>
+          {/* Map Controls */}
+          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label="Map controls">
+            <button
+              onClick={locateUser}
+              className="farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]"
+              aria-label="My Location"
+              title="My Location"
+            >
+              <MapPin className="w-4 h-4" />
+            </button>
+            <button
+              onClick={fitAllFarms}
+              className="farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]"
+              aria-label="Fit All Farms"
+              title="Fit All Farms"
+            >
+              <Compass className="w-4 h-4" />
+            </button>
+            <button
+              onClick={toggleFullscreen}
+              className={`farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]`}
+              aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={onResetView}
+              className="farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]"
+              aria-label="Reset View"
+              title="Reset View"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
@@ -421,347 +541,304 @@ const FarmMapView: React.FC<FarmMapViewProps> = ({
       {/* Map Canvas */}
       <div
         ref={mapContainerRef}
-        className="farm-map-canvas relative"
-        onWheel={handleWheel}
-        onMouseDown={handleMouseDown}
-        style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+        className="farm-map-canvas flex-1 relative overflow-hidden min-h-0"
       >
-        {/* Base Grid Pattern */}
-        <div className="absolute inset-0 opacity-5" style={{
-          backgroundImage: `
-            linear-gradient(45deg, #e4ebe1 25%, transparent 25%),
-            linear-gradient(-45deg, #e4ebe1 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, #e4ebe1 75%),
-            linear-gradient(-45deg, transparent 75%, #e4ebe1 75%)
-          `,
-          backgroundSize: '40px 40px',
-          backgroundPosition: '0 0, 0 20px, 20px -20px, -20px 0px',
-        }} />
+        <MapContainer
+          ref={mapRef}
+          key={mapKey}
+          center={mapCenter}
+          zoom={mapZoom}
+          maxZoom={MAX_ZOOM}
+          style={{ height: '100%', width: '100%' }}
+        >
+          <MapClickListener onMapClick={onMapClick} />
+          <TileLayer url={tileUrl} attribution={tileAttribution} />
 
-        {/* SVG Layer for Fields, Sensors, Overlays */}
-        <svg className="absolute inset-0" style={{ transform: getTransform(), transformOrigin: '0 0', overflow: 'visible' }}>
-          {/* Moisture Zones Overlay (background) */}
-          {mapLayers.moistureZones && fieldGeometries.map((fieldGeo) => {
-            const moisture = getFieldMoisture(fieldGeo.id);
-            if (moisture === null) return null;
+          {/* Farm marker (centre) */}
+          {farmCoords && mapLayers.boundaries !== false && (
+            <Marker position={farmCoords}>
+              <Popup>
+                <div className="p-2 bg-[#ffffff] rounded-xl shadow border border-[#e2e8ea]">
+                  <h4 className="font-bold text-sm text-[#1f2a1c] fv-wrap mb-1">
+                    {activeFarm?.name || activeFarm?.farmName || 'Farm'}
+                  </h4>
+                  <p className="text-xs text-[#5e6a57] fv-wrap mb-1">
+                    {activeFarm?.location || 'Farm location'}
+                  </p>
+                  <p className="text-[10px] text-[#917953]">
+                    {filteredFields.length} field{filteredFields.length !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          )}
 
-            const getMoistureColor = (m: number) => {
-              if (m < 30) return '#E5533B';
-              if (m < 45) return '#F4B740';
-              if (m < 65) return '#347b4c';
-              if (m < 80) return '#3AA86B';
-              return '#3AA86B';
-            };
-
-            const color = getMoistureColor(moisture);
-
-            if (fieldGeo.schematic && fieldGeo.geometry?.coordinates) {
-              const coords = fieldGeo.geometry.coordinates[0] as unknown as number[][];
-              const points = coords.map(([x, y]) => `${x},${y}`).join(' ');
-
-              return (
-                <polygon
-                  key={`moisture-${fieldGeo.id}`}
-                  points={points}
-                  fill={color}
-                  fillOpacity={0.12}
-                  stroke="transparent"
-                  pointerEvents="none"
-                />
-              );
-            }
-            return null;
-          })}
-
-          {/* Crop Row Patterns */}
-          {mapLayers.cropRows && fieldGeometries.map((fieldGeo) => {
-            if (!fieldGeo.schematic || !fieldGeo.geometry?.coordinates) return null;
-
-            const centerX = fieldGeo.center?.x || 0;
-            const centerY = fieldGeo.center?.y || 0;
-            const radius = 45;
-            const rows = 7;
-
-            const lines = [];
-            for (let i = 0; i < rows; i++) {
-              const offset = (i - rows / 2) * 13;
-              const y = centerY + offset;
-              const x1 = centerX - radius;
-              const x2 = centerX + radius;
-              lines.push([x1, y, x2, y]);
-            }
+          {/* Field markers */}
+          {mapLayers.boundaries !== false && filteredFields.map((field) => {
+            const coords: [number, number] | null =
+              field.latitude != null && field.longitude != null
+                ? [field.latitude, field.longitude]
+                : null;
+            if (!coords) return null;
+            const moisture = getFieldMoisture(field, latestReading);
+            const status = getFieldStatus(moisture);
+            const isSelected = selectedMapFieldId === field.id;
 
             return (
-              <g key={`crop-${fieldGeo.id}`} pointerEvents="none" opacity="0.25">
-                {lines.map(([x1, y, x2], idx) => (
-                  <line
-                    key={idx}
-                    x1={x1}
-                    y1={y}
-                    x2={x2}
-                    y2={y}
-                    stroke="#347b4c"
-                    strokeWidth="0.5"
-                    strokeDasharray="4,10"
-                    opacity="0.5"
-                  />
-                ))}
-              </g>
-            );
-          })}
-
-          {/* Field Geometries */}
-          {mapLayers.boundaries && fieldGeometries.map((fieldGeo) => {
-            const color = getFieldColor(fieldGeo);
-            const status = getFieldStatus(fieldGeo);
-            const isSelected = selectedMapFieldId === fieldGeo.id;
-            const isHovered = hoveredFieldId === fieldGeo.id;
-
-            const getStatusStyle = () => {
-              switch (status) {
-                case 'dry': return { stroke: '#F4B740', strokeWidth: 2.5, fill: '#F4B74015', dash: '8,4' };
-                case 'wet': return { stroke: '#3AA86B', strokeWidth: 2.5, fill: '#3AA86B15', dash: '8,4' };
-                case 'optimal': return { stroke: '#347b4c', strokeWidth: 2, fill: '#347b4c10', dash: '0' };
-                default: return { stroke: '#917953', strokeWidth: 1.5, fill: '#91795310', dash: '4,4' };
-              }
-            };
-
-            const style = getStatusStyle();
-            const isActive = isSelected || isHovered;
-
-            if (fieldGeo.schematic && fieldGeo.geometry?.coordinates) {
-              const coords = fieldGeo.geometry.coordinates[0] as unknown as number[][];
-              const points = coords.map(([x, y]) => `${x},${y}`).join(' ');
-
-              return (
-                <g
-                  key={fieldGeo.id}
-                  onMouseEnter={() => setHoveredFieldId(fieldGeo.id)}
-                  onMouseLeave={() => setHoveredFieldId(null)}
-                  onClick={(e) => {
+              <Marker
+                key={field.id}
+                position={coords}
+                icon={getFieldMarkerIcon(status)}
+                eventHandlers={{
+                  click: (e: any) => {
                     e.stopPropagation();
-                    onMapFieldClick(fieldGeo.id);
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <polygon
-                    points={points}
-                    fill={style.fill}
-                    stroke={isSelected ? '#347b4c' : style.stroke}
-                    strokeWidth={isSelected ? 3 : style.strokeWidth}
-                    strokeDasharray={style.dash}
-                    className="map-field-polygon"
-                    filter={isHovered ? 'drop-shadow(0 0 8px rgba(52,123,76,0.4))' : 'none'}
-                  />
-                  {isSelected && (
-                    <circle
-                      cx={fieldGeo.center?.x || 0}
-                      cy={fieldGeo.center?.y || 0}
-                      r="8"
-                      fill="#347b4c"
-                      stroke="#f7f6f0"
-                      strokeWidth="2"
-                    />
-                  )}
-                  {/* Field Label */}
-                  <text
-                    x={fieldGeo.center?.x || 0}
-                    y={fieldGeo.center?.y || 0}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize="10"
-                    fontWeight="bold"
-                    fill="#183d2b"
-                    pointerEvents="none"
-                  >
-                    {fieldGeo.name || fieldGeo.fieldName}
-                  </text>
-                  {/* Status Indicator Dot */}
-                  <circle
-                    cx={fieldGeo.center?.x || 0}
-                    cy={(fieldGeo.center?.y || 0) - 45}
-                    r="5"
-                    fill={getStatusColor(status)}
-                    stroke="#f7f6f0"
-                    strokeWidth="1.5"
-                    pointerEvents="none"
-                  />
-                </g>
-              );
-            }
-            return null;
-          })}
-
-          {/* Sensor Markers */}
-          {mapLayers.sensors && sensorMarkers.map((sensor) => {
-            if (!sensor) return null;
-            const isOnline = sensor.status === 'online' || sensor.status === 'active';
-            return (
-              <g key={sensor.id} className="map-sensor-marker">
-                <circle
-                  cx={sensor.x}
-                  cy={sensor.y}
-                  r={sensor.isReal ? 6 : 5}
-                  fill={isOnline ? '#347b4c' : '#E5533B'}
-                  stroke="#f7f6f0"
-                  strokeWidth={2}
-                />
-                {mapLayers.sensors && (
-                  <text
-                    x={sensor.x + 12}
-                    y={sensor.y - 12}
-                    fontSize="8"
-                    fontWeight="600"
-                    fill="#183d2b"
-                    pointerEvents="none"
-                  >
-                    {sensor.sensorCode}
-                  </text>
-                )}
-              </g>
+                    onMapFieldClick(field.id);
+                  },
+                }}
+              >
+                <Popup>
+                  {getFieldPopupContent(field)}
+                </Popup>
+              </Marker>
             );
           })}
 
-          {/* Compass */}
-          <g transform="translate(30, 30)" pointerEvents="none" opacity="0.7">
-            <circle cx="18" cy="18" r="16" fill="#f7f6f0" stroke="#d9ddd4" strokeWidth="1.5" />
-            <path d="M18 4 L18 10 M18 26 L18 32" stroke="#917953" strokeWidth="1.5" />
-            <path d="M4 18 L10 18 M26 18 L32 18" stroke="#917953" strokeWidth="1.5" />
-            <path d="M18 4 L18 8" stroke="#347b4c" strokeWidth="2" markerEnd="url(#arrowhead)" />
-            <defs>
-              <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="4" refY="2" orient="auto">
-                <path d="M0,0 L0,4 L4,2 Z" fill="#347b4c" />
-              </marker>
-            </defs>
-            <text x="18" y="2" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#347b4c">N</text>
-          </g>
-        </svg>
+          {/* Sensor markers */}
+          {mapLayers.sensors && sensors
+            .filter((s) => filteredFields.some((f) => f.id === s.fieldId))
+            .map((sensor) => {
+              const field = filteredFields.find((f) => f.id === sensor.fieldId);
+              if (!field || field.latitude == null || field.longitude == null) return null;
+              const coords: [number, number] = [field.latitude, field.longitude];
+              const isOnline = sensor.status === 'online' || sensor.status === 'active';
 
-        {/* Frosted Glass Overlays */}
-        {/* Legend Overlay */}
-        {showLegend && filteredFields.length > 0 && (
-          <div className="farm-map-overlay farm-map-legend">
-            <div className="overlay-card p-3 min-w-[160px]">
+              return (
+                <Marker
+                  key={sensor.id}
+                  position={coords}
+                  icon={getSensorIcon(sensor.status)}
+                >
+                  <Popup>
+                    <div className="p-2 bg-[#ffffff] rounded-xl shadow border border-[#e2e8ea]">
+                      <h4 className="font-bold text-sm text-[#1f2a1c] fv-wrap mb-1">
+                        {sensor.sensorCode || sensor.sensorName || 'Sensor'}
+                      </h4>
+                      <p className="text-xs text-[#5e6a57] fv-wrap mb-1">
+                        {sensor.sensorType || 'Sensor'} •
+                        <span className={`font-medium ${isOnline ? 'text-[#347b4c]' : 'text-[#e5533b]'}`}>
+                          {isOnline ? 'Online' : 'Offline'}
+                        </span>
+                      </p>
+                      <p className="text-[10px] text-[#917953]">
+                        {field.name || field.fieldName || 'Field'}
+                      </p>
+                    </div>
+                  </Popup>
+                </Marker>
+              );
+            })}
+
+          {/* Moisture zone circles */}
+          {mapLayers.moistureZones && filteredFields.map((field) => {
+            const coords: [number, number] | null =
+              field.latitude != null && field.longitude != null
+                ? [field.latitude, field.longitude]
+                : null;
+            if (!coords) return null;
+            const moisture = getFieldMoisture(field, latestReading);
+            if (moisture === null) return null;
+            const status = getFieldStatus(moisture);
+            const color = getStatusColor(status);
+            const radius = moisture < TARGET_LOW ? 80 : moisture > TARGET_HIGH ? 100 : 60;
+
+            return (
+              <CircleMarker
+                key={`moisture-${field.id}`}
+                center={coords}
+                radius={radius}
+                color={color}
+                fillColor={color}
+                fillOpacity={0.15}
+                weight={2}
+              />
+            );
+          })}
+        </MapContainer>
+
+        {/* Overlay: Missing MapTiler key */}
+        {!hasMapKey && (
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#fbf8f1]/95 backdrop-blur-sm">
+            <div className="w-14 h-14 rounded-full bg-[#e2daca]/50 flex items-center justify-center text-[#917953] mb-4">
+              <MapPin className="w-7 h-7" />
+            </div>
+            <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">
+              Map tiles unavailable
+            </p>
+            <p className="text-xs text-[#5e6a57] fv-wrap mb-4 max-w-xs">
+              Add a valid MapTiler API key to <code className="text-[#917953] font-mono">VITE_MAPTILER_KEY</code> in your <code className="text-[#917953] font-mono">.env</code> file.
+            </p>
+            <button
+              onClick={onResetView}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-[#347b4c] border border-[#347b4c]/30 hover:bg-[#347b4c]/10 transition-colors cursor-pointer"
+            >
+              Get MapTiler Key
+            </button>
+          </div>
+        )}
+
+        {/* Overlay: No field coordinates */}
+        {hasMapKey && fieldsWithCoords.length === 0 && filteredFields.length > 0 && (
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#f6f1e7]/95 backdrop-blur-sm">
+            <div className="w-14 h-14 rounded-full bg-[#e2daca]/50 flex items-center justify-center text-[#917953] mb-4">
+              <Compass className="w-7 h-7" />
+            </div>
+            <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">
+              No field coordinates
+            </p>
+            <p className="text-xs text-[#5e6a57] fv-wrap mb-4 max-w-xs">
+              Register farm/field location (latitude & longitude) to see markers on the map.
+            </p>
+          </div>
+        )}
+
+        {/* Overlay: No fields */}
+        {filteredFields.length === 0 && (
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#f6f1e7]/95 backdrop-blur-sm">
+            <div className="w-14 h-14 rounded-full bg-[#e2daca]/50 flex items-center justify-center text-[#917953] mb-4">
+              <Compass className="w-7 h-7" />
+            </div>
+            <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">No fields to map</p>
+            <p className="text-xs text-[#5e6a57] fv-wrap mb-4">Register fields for this farm to see the map.</p>
+          </div>
+        )}
+
+        {/* Controls overlay (top-left) */}
+        <div className="absolute top-4 left-4 z-40 flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
+            <button
+              onClick={() => setMapTiles('street')}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors shadow-sm ${
+                mapTiles === 'street'
+                  ? 'bg-[#347b4c] text-white'
+                  : 'bg-white text-[#1f2a1c] border border-[#d9ddd4]'
+              }`}
+              aria-label="Street view"
+            >
+              <Satellite className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setMapTiles('satellite')}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors shadow-sm ${
+                mapTiles === 'satellite'
+                  ? 'bg-[#347b4c] text-white'
+                  : 'bg-white text-[#1f2a1c] border border-[#d9ddd4]'
+              }`}
+              aria-label="Satellite view"
+            >
+              <CloudRain className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Controls overlay (top-right) */}
+        <div className="absolute top-4 right-4 z-40 flex flex-col gap-1.5">
+          <button
+            onClick={locateUser}
+            className="w-10 h-10 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] transition-colors hover:bg-[#f7f6f0]"
+            aria-label="My Location"
+          >
+              <MapPin className="w-4 h-4" />
+            </button>
+            <button
+              onClick={fitAllFarms}
+              className="w-10 h-10 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] transition-colors hover:bg-[#f7f6f0]"
+              aria-label="Fit All Farms"
+            >
+            <Compass className="w-4 h-4" />
+          </button>
+          <button
+            onClick={toggleFullscreen}
+            className={`w-10 h-10 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] transition-colors hover:bg-[#f7f6f0]`}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        </div>
+
+        {/* Zoom controls (top-right, below map controls) */}
+        <div className="absolute top-24 right-4 z-40 flex flex-col gap-1.5">
+          <button
+            onClick={() => mapRef.current?.zoomIn()}
+            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] hover:bg-[#f7f6f0]"
+            aria-label="Zoom In"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => mapRef.current?.zoomOut()}
+            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] hover:bg-[#f7f6f0]"
+            aria-label="Zoom Out"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Legend (bottom-right) */}
+        {filteredFields.length > 0 && (
+          <div className="absolute bottom-4 right-4 z-40">
+            <div className="bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-[#d9ddd4] min-w-[150px]">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">Field Status</span>
-                <button onClick={() => setShowLegend(false)} className="p-1 rounded hover:bg-[#e4ebe1] text-[#917953]">
-                  <X className="w-3.5 h-3.5" />
+                <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">
+                  Field Status
+                </span>
+                <button
+                  onClick={() => {}}
+                  className="p-1 rounded hover:bg-[#e4ebe1] text-[#917953]"
+                >
+                  <X className="w-3 h-3" />
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {[
                   { status: 'optimal', label: 'Optimal', color: '#347b4c' },
                   { status: 'dry', label: 'Needs Water', color: '#F4B740' },
                   { status: 'wet', label: 'Saturated', color: '#3AA86B' },
                   { status: 'unknown', label: 'No Data', color: '#917953' },
-                ].map((item) => (
-                  <div key={item.status} className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full border-2" style={{ borderColor: item.color, backgroundColor: item.status === 'unknown' ? 'transparent' : item.color + '20' }} />
-                    <span className="text-xs text-[#917953]">{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Moisture Summary Overlay */}
-        {showMoistureSummary && filteredFields.length > 0 && (
-          <div className="farm-map-overlay farm-map-moisture-summary">
-            <div className="overlay-card p-3 min-w-[180px]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">Moisture Summary</span>
-                <button onClick={() => setShowMoistureSummary(false)} className="p-1 rounded hover:bg-[#e4ebe1] text-[#917953]">
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#917953]">Fields Need Attention</span>
-                  <span className="font-bold text-[#F4B740]">{fieldsNeedingAttention} / {filteredFields.length}</span>
-                </div>
-                <div className="h-1.5 bg-[#e4ebe1] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-[#F4B740] to-[#347b4c] rounded-full"
-                    style={{ width: `${filteredFields.length > 0 ? (fieldsNeedingAttention / filteredFields.length) * 100 : 0}%` }}
-                  />
-                </div>
-                <div className="grid grid-cols-3 gap-1 text-[10px] text-[#917953]">
-                  <div className="text-center">
-                    <div className="font-bold text-[#347b4c]">{filteredFields.filter(f => getFieldStatus(f) === 'optimal').length}</div>
-                    <div>Optimal</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-bold text-[#F4B740]">{filteredFields.filter(f => getFieldStatus(f) === 'dry').length}</div>
-                    <div>Dry</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-bold text-[#3AA86B]">{filteredFields.filter(f => getFieldStatus(f) === 'wet').length}</div>
-                    <div>Wet</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Selected Field Detail Overlay */}
-        {selectedFieldData && (
-          <div className="farm-map-overlay farm-map-selected-field">
-            <div className="overlay-card p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <h4 className="font-bold text-sm text-[#202a23]">{selectedFieldData.name || selectedFieldData.fieldName}</h4>
-                  <p className="text-[10px] text-[#917953] uppercase tracking-wider">{selectedFieldData.cropType}</p>
-                </div>
-                <button onClick={() => onMapFieldClick(selectedFieldData.id)} className="p-1 rounded hover:bg-[#e4ebe1] text-[#917953]" aria-label="Deselect field">
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              
-              <div className="space-y-3">
-                {selectedFieldMoisture !== null && (
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-semibold text-[#917953] uppercase tracking-wider">Soil Moisture</span>
-                      <span className={`text-sm font-bold ${selectedFieldMoisture < 40 ? 'text-[#F4B740]' : selectedFieldMoisture > 80 ? 'text-[#3AA86B]' : 'text-[#347b4c]'}`}>
-                        {selectedFieldMoisture}%
-                      </span>
+                ].map((item) => {
+                  const count = filteredFields.filter((f) => {
+                    const m = getFieldMoisture(f, latestReading);
+                    return getFieldStatus(m) === item.status;
+                  }).length;
+                  return (
+                    <div key={item.status} className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full border-2"
+                          style={{
+                            borderColor: item.color,
+                            backgroundColor:
+                              item.status === 'unknown' ? 'transparent' : item.color + '20',
+                          }}
+                        />
+                        <span className="text-[#202a23]">{item.label}</span>
+                      </div>
+                      <span className="font-bold text-[#917953]">{count}</span>
                     </div>
-                    <div className="h-2 bg-[#e4ebe1] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${selectedFieldMoisture < 40 ? 'bg-[#F4B740]' : selectedFieldMoisture > 80 ? 'bg-[#3AA86B]' : 'bg-[#347b4c]'}`}
-                        style={{ width: `${Math.min(100, Math.max(0, selectedFieldMoisture))}%` }}
-                      />
-                    </div>
-                    <p className="text-[10px] text-[#917953] mt-1">{getStatusLabel(selectedFieldStatus || 'unknown')}</p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#d9ddd4]">
-                  <div className="text-center">
-                    <p className="text-2xl font-black text-[#202a23]">{selectedFieldData.areaAcres || selectedFieldData.fieldArea || 0}</p>
-                    <p className="text-[10px] text-[#917953]">Area (ac)</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-2xl font-black text-[#202a23]">{selectedFieldData.soilType || '—'}</p>
-                    <p className="text-[10px] text-[#917953]">Soil Type</p>
-                  </div>
-                </div>
-
-                {selectedFieldData.plantingDate && (
-                  <div className="flex items-center gap-2 text-xs text-[#917953]">
-                    <span>Planted:</span>
-                    <span className="font-medium text-[#202a23]">{new Date(selectedFieldData.plantingDate).toLocaleDateString()}</span>
-                  </div>
-                )}
+                  );
+                })}
               </div>
             </div>
           </div>
         )}
+
+        {/* Attribution (bottom-left) */}
+        <div className="absolute bottom-4 left-4 z-40">
+          <div className="bg-white/90 backdrop-blur px-2 py-1 rounded text-[10px] text-[#5e6a57] leading-tight border border-[#d9ddd4]/50 max-w-xs">
+            <span className="block">© MapTiler</span>
+            <span className="block">© OpenStreetMap contributors</span>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
-
-export const FarmMap = FarmMapView;
