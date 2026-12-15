@@ -58,7 +58,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
   onNavigateTab,
   onClose,
 }) => {
-  const { t, language, setLanguage } = useLanguage();
+  const { t, language, setLanguage, locale } = useLanguage();
 
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -407,7 +407,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
                 className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#E45B5B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E45B5B] rounded-lg px-2"
               >
                 <VolumeX className="w-4 h-4" />
-                <span>Mute Voice</span>
+                <span>{t('muteVoiceLabel')}</span>
               </button>
             )}
           </div>
@@ -425,11 +425,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
                 {t('survamAssistantTitle')}
               </p>
               <p className="text-[#A9BDB1]">
-                {language === 'hi'
-                  ? `नमस्ते ${farmerName} जी! FarmVeda में आपका पुनः स्वागत है। आज मैं आपके खेत की किस प्रकार सहायता कर सकता हूँ?`
-                  : language === 'kn'
-                  ? `ನಮಸ್ಕಾರ ${farmerName} ಅವರೇ! FarmVeda ಗೆ ಪುನಃ ಸುಸ್ವಾಗತ. ಇಂದು ನಿಮ್ಮ ಬೆಳೆಗಳ ಬಗ್ಗೆ ನಾನು ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?`
-                  : `Welcome back, ${farmerName}! How can I help you with your farm today?`}
+                {t('assistantGreetingText', undefined, { name: farmerName })}
               </p>
             </div>
           </div>
@@ -463,7 +459,7 @@ export const SurvamAssistantModal: React.FC<SurvamAssistantModalProps> = ({
                       isSurvam ? 'text-[#A9BDB1]' : 'text-emerald-200'
                     }`}
                   >
-                    {new Date(msg.timestamp).toLocaleTimeString([], {
+                    {new Date(msg.timestamp).toLocaleTimeString(locale, {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}

@@ -80,7 +80,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
-              {t('activityTime')} (e.g. 06:30 AM)
+              {t('activityTime')} ({t('exampleWordLabel')} 06:30 AM)
             </label>
             <div className="relative">
               <input
@@ -104,7 +104,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              placeholder="e.g. Inspect Drip Line Valves"
+              placeholder={`${t('exampleWordLabel')} ${t('taskTitlePlaceholder')}`}
               className="w-full px-4 py-2.5 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
             />
           </div>
@@ -133,7 +133,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Task details, instructions, or plot number..."
+              placeholder={t('taskDetailsPlaceholder')}
               className="w-full px-4 py-2.5 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
             />
           </div>

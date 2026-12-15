@@ -134,7 +134,7 @@ export const SensorManualInputModal: React.FC<SensorManualInputModalProps> = ({
                   📡 {s.sensorCode} ({s.status})
                 </option>
               ))}
-              <option value="manual-meter" className="bg-[#10251F] text-[#F4F8F5]">Manual Soil Moisture Meter / Probe</option>
+              <option value="manual-meter" className="bg-[#10251F] text-[#F4F8F5]">{t('manualMeterProbeLabel')}</option>
             </select>
           </div>
 
@@ -191,7 +191,7 @@ export const SensorManualInputModal: React.FC<SensorManualInputModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-[#A9BDB1] mb-1 flex items-center gap-1">
                 <CloudRain className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Rainfall (mm)</span>
+                <span>{t('rainfallMm')}</span>
               </label>
               <input
                 type="number"
@@ -215,7 +215,7 @@ export const SensorManualInputModal: React.FC<SensorManualInputModalProps> = ({
                 className="w-4 h-4 rounded text-[#2E8B57] focus:ring-[#64D995] border-[#244D3F] bg-[#0B1713]"
               />
               <span className="text-xs font-bold text-[#A9BDB1]">
-                Pump / Irrigation is currently active during this reading
+                {t('pumpActiveReadingText')}
               </span>
             </label>
           </div>

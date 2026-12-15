@@ -248,7 +248,7 @@ export const FarmList: React.FC<FarmListProps> = ({
                       </span>
                       {isSelected && (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#2E8B57]/20 text-[#64D995] border border-[#64D995]/30">
-                          Active Farm
+                          {t('activeFarmLabel')}
                         </span>
                       )}
                     </div>

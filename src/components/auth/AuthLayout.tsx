@@ -33,8 +33,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           <a
             href="/"
             className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-white/5 backdrop-blur-md border border-white/10 hover:bg-white/10 transition-colors"
-            aria-label="Back to FarmVeda"
-            title="Back to FarmVeda"
+            aria-label={t('backToFarmveda')}
+            title={t('backToFarmveda')}
           >
             <ArrowLeft className="w-4 h-4 text-emerald-400" />
             <Logo size="sm" showTagline={false} />
@@ -69,14 +69,14 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           <div className="hidden lg:flex lg:col-span-5 flex-col justify-center space-y-6 text-left pr-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold backdrop-blur-md w-fit">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Smart Agriculture PWA</span>
+              <span>{t('smartAgriculturePwa')}</span>
             </div>
 
             <div className="space-y-3">
               <h1 className="text-4xl xl:text-5xl font-black tracking-tight text-white leading-tight">
-                Smart Farming. <br />
+                {t('smartFarmingMainTitle')} <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-green-300 to-emerald-200">
-                  Smarter Living.
+                  {t('smarterLivingTitle')}
                 </span>
               </h1>
               <p className="text-sm xl:text-base text-emerald-100/80 leading-relaxed">
@@ -91,8 +91,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
                   <Sprout className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white">Local Offline Storage</h4>
-                  <p className="text-xs text-gray-400">All farm telemetry persists privately on your device.</p>
+                  <h4 className="text-sm font-bold text-white">{t('localOfflineStorage')}</h4>
+                  <p className="text-xs text-gray-400">{t('localOfflineDesc')}</p>
                 </div>
               </div>
 
@@ -101,8 +101,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white">Multi-User Separation</h4>
-                  <p className="text-xs text-gray-400">Separate accounts for multiple farms and cultivators.</p>
+                  <h4 className="text-sm font-bold text-white">{t('multiUserSeparation')}</h4>
+                  <p className="text-xs text-gray-400">{t('multiUserSeparationDesc')}</p>
                 </div>
               </div>
             </div>

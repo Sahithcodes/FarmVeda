@@ -117,7 +117,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
     <header className="sticky top-0 z-30 h-16 bg-[#f7f6f0]/80 backdrop-blur-xl border-b border-[#d9ddd4] flex items-center justify-between px-4 lg:px-6">
       <div className="flex items-center gap-4 lg:gap-6 min-w-0 flex-1">
         <h1 className="text-xl lg:text-2xl font-extrabold text-[#202a23] tracking-tight hidden sm:block">
-          My Farm
+          {t('myFarmLabel')}
         </h1>
 
         {/* Farm Selector */}
@@ -127,7 +127,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
             className="flex items-center gap-2 px-3 py-2 bg-[#ffffff] border border-[#d9ddd4] rounded-xl text-sm font-semibold text-[#202a23] hover:border-[#917953]/50 transition-all cursor-pointer min-w-[200px] max-w-[280px]"
             aria-expanded={farmMenuOpen}
             aria-haspopup="listbox"
-            aria-label="Select Farm"
+            aria-label={t('selectFarm')}
           >
             <MapPin className="w-4 h-4 text-[#917953] flex-shrink-0" />
             <span className="truncate max-w-[160px]">{activeFarm?.name || activeFarm?.farmName || 'Select Farm'}</span>
@@ -150,7 +150,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
                 >
                   <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: farm.id === selectedFarmId ? '#347b4c' : 'transparent' }} />
                   <span className="truncate">{farm.name || farm.farmName}</span>
-                  {farm.id === selectedFarmId && <span className="ml-auto text-[10px] font-bold text-[#347b4c]">Active</span>}
+                  {farm.id === selectedFarmId && <span className="ml-auto text-[10px] font-bold text-[#347b4c]">{t('statusActive')}</span>}
                 </button>
               ))}
               <div className="border-t border-[#d9ddd4] my-1" />
@@ -159,7 +159,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
                 className="w-full px-3 py-2.5 text-left text-sm font-medium text-[#347b4c] hover:bg-[#e4ebe1] flex items-center gap-2"
               >
                 <span>+</span>
-                <span>Add New Farm</span>
+                <span>{t('addNewFarm')}</span>
               </button>
             </div>
           )}
@@ -172,7 +172,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
             className="flex items-center gap-2 px-3 py-2 bg-[#ffffff] border border-[#d9ddd4] rounded-xl text-sm font-semibold text-[#202a23] hover:border-[#917953]/50 transition-all cursor-pointer min-w-[180px] max-w-[240px]"
             aria-expanded={fieldMenuOpen}
             aria-haspopup="listbox"
-            aria-label="Select Field"
+            aria-label={t('selectField')}
           >
             <span className="w-2 h-2 rounded-full bg-[#347b4c] flex-shrink-0" />
             <span className="truncate max-w-[140px]">{activeField?.name || activeField?.fieldName || 'Select Field'}</span>
@@ -182,7 +182,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
           {fieldMenuOpen && (
             <div className="absolute top-full right-0 mt-2 w-[260px] bg-[#ffffff] rounded-2xl shadow-xl border border-[#d9ddd4] py-2 z-50 overflow-hidden animate-fade-in">
               {activeFields.length > 0 ? (
-                <ul role="listbox" aria-label="Select Field">
+                <ul role="listbox" aria-label={t('selectField')}>
                   {activeFields.map((field) => (
                     <li key={field.id}>
                       <button
@@ -209,8 +209,8 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
                 </ul>
               ) : (
                 <div className="px-4 py-6 text-center">
-                  <p className="text-sm text-[#566259]">No fields available for this farm</p>
-                  <p className="text-xs text-[#917953] mt-1">Add fields from the Farms section</p>
+                  <p className="text-sm text-[#566259]">{t('noFieldsYet')}</p>
+                  <p className="text-xs text-[#917953] mt-1">{t('addFieldsFromFarms')}</p>
                 </div>
               )}
             </div>
@@ -225,10 +225,10 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#917953]" />
           <input
             type="search"
-            placeholder="Search fields, sensors, activities..."
+            placeholder={t('searchFieldsSensorsActivities')}
             onClick={onSearch}
             className="w-64 pl-10 pr-4 py-2 bg-[#ffffff] border border-[#d9ddd4] rounded-xl text-sm text-[#202a23] placeholder:text-[#917953] focus:outline-none focus:border-[#347b4c] focus:ring-2 focus:ring-[#347b4c]/20 transition-all"
-            aria-label="Search"
+            aria-label={t('searchFieldsSensorsActivities')}
           />
         </div>
 
@@ -239,7 +239,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
             className="relative p-2.5 rounded-xl bg-[#ffffff] border border-[#d9ddd4] text-[#566259] hover:bg-[#f7f6f0] hover:border-[#917953]/50 transition-all cursor-pointer"
             aria-expanded={notificationsOpen}
             aria-haspopup="menu"
-            aria-label="Notifications"
+            aria-label={t('notificationsTitle')}
           >
             <Bell className="w-5 h-5" />
             <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#e5533d] text-[#ffffff] text-[10px] font-bold flex items-center justify-center">3</span>
@@ -248,16 +248,16 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
           {notificationsOpen && (
             <div className="absolute top-full right-0 mt-2 w-[360px] bg-[#ffffff] rounded-2xl shadow-xl border border-[#d9ddd4] z-50 overflow-hidden animate-fade-in">
               <div className="px-4 py-3 border-b border-[#d9ddd4] flex items-center justify-between">
-                <h3 className="font-bold text-[#202a23]">Notifications</h3>
+                <h3 className="font-bold text-[#202a23]">{t('notificationsTitle')}</h3>
                 <button onClick={() => setNotificationsOpen(false)} className="p-1 rounded-lg hover:bg-[#f7f6f0] text-[#917953]">
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="max-h-[300px] overflow-y-auto">
                 {[
-                  { id: 1, title: 'Low Moisture Alert', message: 'North Paddy Block moisture dropped to 42%', time: '10 min ago', type: 'warning' },
-                  { id: 2, title: 'Irrigation Completed', message: 'East Sugarcane Plot irrigation finished', time: '1 hour ago', type: 'success' },
-                  { id: 3, title: 'Weather Update', message: '12mm rainfall expected tomorrow', time: '3 hours ago', type: 'info' },
+                  { id: 1, title: t('demoNotifLowMoistureTitle'), message: t('demoNotifLowMoistureMessage'), time: t('timeAgo10MinLabel'), type: 'warning' },
+                  { id: 2, title: t('demoNotifIrrigationDoneTitle'), message: t('demoNotifIrrigationDoneMessage'), time: t('timeAgo1HourLabel'), type: 'success' },
+                  { id: 3, title: t('demoNotifWeatherTitle'), message: t('demoNotifWeatherMessage'), time: t('timeAgo3HoursLabel'), type: 'info' },
                 ].map((notif) => (
                   <button
                     key={notif.id}
@@ -284,7 +284,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
               </div>
               <div className="px-3 py-2 border-t border-[#d9ddd4]">
                 <button onClick={() => setNotificationsOpen(false)} className="w-full text-center text-sm font-semibold text-[#347b4c] hover:text-[#183d2b]">
-                  View All Notifications
+                  {t('viewAllNotifications')}
                 </button>
               </div>
             </div>
@@ -298,7 +298,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
             className="flex items-center gap-2 px-3 py-2 bg-[#ffffff] border border-[#d9ddd4] rounded-xl text-sm font-semibold text-[#202a23] hover:border-[#917953]/50 transition-all cursor-pointer"
             aria-expanded={langMenuOpen}
             aria-haspopup="listbox"
-            aria-label="Language"
+            aria-label={t('languageLabel')}
           >
             <Globe className="w-4 h-4 text-[#917953]" />
             <span className="hidden sm:inline">{language === 'en' ? 'EN' : language === 'hi' ? 'हिंदी' : 'ಕನ್ನಡ'}</span>
@@ -307,7 +307,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
 
           {langMenuOpen && (
             <div className="absolute top-full right-0 mt-2 w-[160px] bg-[#ffffff] rounded-2xl shadow-xl border border-[#d9ddd4] py-2 z-50 overflow-hidden animate-fade-in">
-              <ul role="listbox" aria-label="Language">
+              <ul role="listbox" aria-label={t('languageLabel')}>
                 {[
                   { id: 'en', label: 'English', native: 'English' },
                   { id: 'hi', label: 'हिंदी (Hindi)', native: 'हिंदी' },
@@ -338,7 +338,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
         <button
           onClick={onSettings}
           className="p-2.5 rounded-xl bg-[#ffffff] border border-[#d9ddd4] text-[#566259] hover:bg-[#f7f6f0] hover:border-[#917953]/50 transition-all cursor-pointer"
-          aria-label="Settings"
+          aria-label={t('navSettings')}
         >
           <Settings className="w-5 h-5" />
         </button>
@@ -350,7 +350,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
             className="flex items-center gap-2 px-2 py-1.5 bg-[#ffffff] border border-[#d9ddd4] rounded-xl transition-all cursor-pointer"
             aria-expanded={profileMenuOpen}
             aria-haspopup="menu"
-            aria-label="User menu"
+            aria-label={t('userMenuLabel')}
           >
             <div className="w-8 h-8 rounded-xl bg-[#183d2b] flex items-center justify-center text-sm font-bold text-[#e4d5a6] flex-shrink-0">
               {currentUser?.avatarUrl || getInitials(currentUser?.fullName || authUser?.fullName || 'Farmer')}
@@ -387,14 +387,14 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
                   className="w-full px-4 py-2.5 text-left text-sm font-medium text-[#202a23] hover:bg-[#f7f6f0] flex items-center gap-3 transition-colors"
                 >
                   <User className="w-4 h-4 text-[#917953]" />
-                  <span>My Profile</span>
+                  <span>{t('myProfile')}</span>
                 </button>
                 <button
                   onClick={() => { setProfileMenuOpen(false); onNavigateTab('settings'); }}
                   className="w-full px-4 py-2.5 text-left text-sm font-medium text-[#202a23] hover:bg-[#f7f6f0] flex items-center gap-3 transition-colors"
                 >
                   <Settings className="w-4 h-4 text-[#917953]" />
-                  <span>Account Settings</span>
+                  <span>{t('accountSettings')}</span>
                 </button>
               </div>
 
@@ -406,7 +406,7 @@ export const TopNavigationBar: React.FC<TopNavigationBarProps> = ({
                   className="w-full px-4 py-2.5 text-left text-sm font-medium text-[#e5533b] hover:bg-[#fef2f2] flex items-center gap-3 transition-colors"
                 >
                   <LogOut className="w-4 h-4 text-[#e5533b]" />
-                  <span>Sign Out</span>
+                  <span>{t('logout')}</span>
                 </button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import json
 import logging
 import math
 import os
+import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -28,8 +29,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
 
+_BACKEND_ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=_BACKEND_ENV_FILE, extra="ignore")
     database_url: Optional[str] = None
     jwt_secret_key: str
     jwt_access_token_expire_minutes: int = 30
@@ -48,9 +52,16 @@ class Settings(BaseSettings):
     twilio_account_sid: Optional[str] = None
     twilio_auth_token: Optional[str] = None
     twilio_from_number: Optional[str] = None
+    email_provider: str = "sendgrid"
     sendgrid_api_key: Optional[str] = None
     sendgrid_from_email: Optional[str] = None
     sendgrid_from_name: Optional[str] = None
+    smtp_host: Optional[str] = None
+    smtp_port: int = 587
+    smtp_user: Optional[str] = None
+    smtp_password: Optional[str] = None
+    smtp_from: Optional[str] = None
+    smtp_from_name: Optional[str] = None
     def thresholds(self) -> dict[str, float]:
         try:
             values = json.loads(self.moisture_thresholds)
@@ -304,6 +315,36 @@ class Recommendation(Base):
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     payload: Mapped[str] = mapped_column(Text)
 
+def normalize_mobile_number(value: str) -> str:
+    """Normalise a phone number to international (+...) format for SMS providers.
+
+    Accepts a 10-digit Indian number (normalised to +91...), an 11-digit
+    number with a leading 0, a 12-digit number starting with 91, or an
+    already-international +number. Empty input returns "" (no number on
+    file). Anything else raises ValueError with a user-facing message.
+    Placeholder numbers made of a single repeated digit are rejected.
+    """
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    digits = re.sub(r"\D", "", raw)
+    message = (
+        "Enter a valid mobile number: a 10-digit Indian number "
+        "(e.g. 9876543210) or international format (+91XXXXXXXXXX)."
+    )
+    if raw.startswith("+"):
+        if 7 <= len(digits) <= 15 and len(set(digits)) > 1:
+            return f"+{digits}"
+        raise ValueError(message)
+    if len(digits) == 10 and len(set(digits)) > 1:
+        return f"+91{digits}"
+    if len(digits) == 11 and digits.startswith("0") and len(set(digits[1:])) > 1:
+        return f"+91{digits[1:]}"
+    if len(digits) == 12 and digits.startswith("91") and len(set(digits[2:])) > 1:
+        return f"+{digits}"
+    raise ValueError(message)
+
+
 class RegisterIn(BaseModel):
     full_name: str = PydField(min_length=1, max_length=160)
     email: EmailStr
@@ -311,13 +352,29 @@ class RegisterIn(BaseModel):
     password: str = PydField(min_length=8, max_length=256)
     preferred_language: str = PydField(default="en", min_length=2, max_length=8)
 
+    @field_validator("mobile_number", mode="after")
+    @classmethod
+    def _normalize_mobile(cls, v: str) -> str:
+        return normalize_mobile_number(v or "")
+
 class LoginIn(BaseModel): email: EmailStr; password: str = PydField(min_length=1, max_length=256)
 class RefreshIn(BaseModel): refresh_token: str = PydField(min_length=1)
-class PublicUser(BaseModel): id: str; full_name: str; email: EmailStr; preferred_language: str
+class PublicUser(BaseModel): id: str; full_name: str; email: EmailStr; preferred_language: str; mobile_number: str = ""
 class AuthResponse(BaseModel): user: PublicUser; access_token: str; refresh_token: str; token_type: str = "bearer"
 class TokenResponse(BaseModel): access_token: str; refresh_token: str; token_type: str = "bearer"
 class LogoutResponse(BaseModel): detail: str
 class CurrentUserResponse(PublicUser): pass
+class ProfileUpdateIn(BaseModel):
+    full_name: Optional[str] = PydField(default=None, min_length=1, max_length=160)
+    mobile_number: Optional[str] = PydField(default=None, max_length=32)
+    preferred_language: Optional[str] = PydField(default=None, min_length=2, max_length=8)
+
+    @field_validator("mobile_number", mode="after")
+    @classmethod
+    def _normalize_mobile(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return normalize_mobile_number(v)
 class FarmIn(BaseModel):
     farm_name: str = PydField(min_length=1, max_length=160)
     location: str = PydField(default="", max_length=255)
@@ -799,7 +856,7 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
         commit(db)
     except IntegrityError:
         raise HTTPException(409, "Email is already registered")
-    return {"user":{"id":user.id,"full_name":user.full_name,"email":user.email,"preferred_language":user.preferred_language},"access_token":token_for(user),"refresh_token":token_for(user,"refresh"),"token_type":"bearer"}
+    return {"user":{"id":user.id,"full_name":user.full_name,"email":user.email,"preferred_language":user.preferred_language,"mobile_number":user.mobile_number or ""},"access_token":token_for(user),"refresh_token":token_for(user,"refresh"),"token_type":"bearer"}
 
 @app.post("/api/v1/auth/login", response_model=AuthResponse)
 def login(data: LoginIn, db: Session=Depends(get_db)):
@@ -812,7 +869,13 @@ def login(data: LoginIn, db: Session=Depends(get_db)):
     return {"user":{"id":user.id,"full_name":user.full_name,"email":user.email,"preferred_language":user.preferred_language},"access_token":token_for(user),"refresh_token":token_for(user,"refresh"),"token_type":"bearer"}
 
 @app.get("/api/v1/auth/me", response_model=CurrentUserResponse)
-def me(user: User=Depends(current_user)): return {"id":user.id,"full_name":user.full_name,"email":user.email,"preferred_language":user.preferred_language}
+def me(user: User=Depends(current_user)): return {"id":user.id,"full_name":user.full_name,"email":user.email,"preferred_language":user.preferred_language,"mobile_number":user.mobile_number or ""}
+@app.patch("/api/v1/auth/me", response_model=CurrentUserResponse)
+def update_me(data: ProfileUpdateIn, db: Session=Depends(get_db), user: User=Depends(current_user)):
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(user, k, v)
+    commit(db)
+    return {"id":user.id,"full_name":user.full_name,"email":user.email,"preferred_language":user.preferred_language,"mobile_number":user.mobile_number or ""}
 @app.post("/api/v1/auth/refresh", response_model=TokenResponse)
 def refresh(data: RefreshIn, db: Session=Depends(get_db)):
     try:
@@ -1206,6 +1269,13 @@ def get_notification_preferences(db: Session = Depends(get_db), user: User = Dep
 
 @app.patch("/api/v1/notifications/preferences", response_model=NotificationPreferenceOut)
 def update_notification_preferences(data: NotificationPreferenceIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if data.sms_enabled:
+        try:
+            normalize_mobile_number(user.mobile_number or "")
+            if not (user.mobile_number or "").strip():
+                raise ValueError
+        except ValueError:
+            raise HTTPException(400, "SMS alerts are on, but no valid mobile number is on your profile. Add a valid mobile number (e.g. +91XXXXXXXXXX) before enabling SMS.")
     prefs = db.scalar(select(NotificationPreference).where(NotificationPreference.user_id == user.id))
     if not prefs:
         prefs = NotificationPreference(user_id=user.id)
@@ -1263,6 +1333,55 @@ def list_notification_deliveries(notification_id: str, db: Session = Depends(get
     if not n:
         raise HTTPException(404, "Notification not found")
     return list(db.scalars(select(NotificationDelivery).where(NotificationDelivery.notification_id == notification_id).order_by(NotificationDelivery.created_at.desc())))
+
+
+@app.get("/api/v1/notifications/deliveries/{delivery_id}/sms-status")
+def check_sms_delivery_status(delivery_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Check the current Twilio status for an SMS delivery."""
+    delivery = db.scalar(select(NotificationDelivery).where(
+        NotificationDelivery.id == delivery_id,
+        NotificationDelivery.channel == "sms"
+    ))
+    if not delivery:
+        raise HTTPException(404, "SMS delivery not found")
+    # Verify user owns the notification
+    notification = db.scalar(select(Notification).where(
+        Notification.id == delivery.notification_id,
+        Notification.user_id == user.id
+    ))
+    if not notification:
+        raise HTTPException(404, "Notification not found")
+
+    if not delivery.provider_message_id:
+        return {"delivery_id": delivery_id, "status": delivery.status, "provider_message_id": None, "message": "No Twilio message ID recorded"}
+
+    # Query Twilio for current status
+    try:
+        from twilio.base.exceptions import TwilioRestException  # type: ignore
+        from twilio.rest import Client  # type: ignore
+    except Exception as exc:
+        return {"delivery_id": delivery_id, "status": delivery.status, "provider_message_id": delivery.provider_message_id, "error": f"twilio not installed: {exc}"}
+
+    if not (settings.twilio_account_sid and settings.twilio_auth_token):
+        return {"delivery_id": delivery_id, "status": delivery.status, "provider_message_id": delivery.provider_message_id, "error": "Twilio credentials not configured"}
+
+    try:
+        client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
+        message = client.messages(delivery.provider_message_id).fetch()
+        return {
+            "delivery_id": delivery_id,
+            "status": delivery.status,
+            "provider_message_id": delivery.provider_message_id,
+            "twilio_status": message.status,
+            "twilio_error_code": getattr(message, "error_code", None),
+            "twilio_error_message": getattr(message, "error_message", None),
+            "date_sent": getattr(message, "date_sent", None),
+            "date_updated": getattr(message, "date_updated", None),
+        }
+    except TwilioRestException as exc:
+        return {"delivery_id": delivery_id, "status": delivery.status, "provider_message_id": delivery.provider_message_id, "error": f"Twilio error {exc.code}: {exc.msg}"}
+    except Exception as exc:
+        return {"delivery_id": delivery_id, "status": delivery.status, "provider_message_id": delivery.provider_message_id, "error": str(exc)}
 
 
 @app.post("/api/v1/farms/{farm_id}/fields/{field_id}/alerts/evaluate", response_model=dict[str, Any])
@@ -2459,6 +2578,11 @@ def field_irrigation_recommendation(farm_id: str, field_id: str, db: Session = D
         "current_moisture": current_moisture_val,
         "safety_override": safety_override,
         "fallback_method": ml_result.fallback_reason if ml_result.recommendation_source == "rule_based" else None,
+        "recommendation_source": ml_result.recommendation_source,
+        "last_reading_at": latest_at.isoformat() if latest_at else None,
+        "last_reading_age_hours": round((now - latest_at).total_seconds() / 3600, 1) if latest_at else None,
+        "data_source": latest.source if latest else None,
+        "stale": status == "no_recent_data",
         "reasons": reasons,
         "model_version": ml_result.model_version,
         # Phase 4: Water depth, volume, pump runtime, available-water bar

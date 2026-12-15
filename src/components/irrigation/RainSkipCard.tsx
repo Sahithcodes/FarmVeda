@@ -8,7 +8,7 @@ interface RainSkipCardProps {
 }
 
 export const RainSkipCard: React.FC<RainSkipCardProps> = ({ readingsHistory }) => {
-  const { language } = useLanguage();
+  const { t } = useLanguage();
 
   const rainDays = React.useMemo(() => {
     const byDay: Record<string, { rainfall: number[]; irrigated: boolean }> = {};
@@ -42,7 +42,7 @@ export const RainSkipCard: React.FC<RainSkipCardProps> = ({ readingsHistory }) =
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CloudRain className="w-5 h-5 text-[#64D995]" />
-          <h3 className="font-extrabold text-base text-[#F4F8F5]">Rain-Skip Summary</h3>
+          <h3 className="font-extrabold text-base text-[#F4F8F5]">{t('rainSkipSummary')}</h3>
         </div>
         <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-[#10251F] text-[#64D995] border border-[#244D3F]">
           {totalSkips} skip{totalSkips !== 1 ? 's' : ''}
@@ -51,15 +51,15 @@ export const RainSkipCard: React.FC<RainSkipCardProps> = ({ readingsHistory }) =
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-[#10251F]/50 rounded-2xl p-4 border border-[#244D3F]/50">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Rain Days</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('rainDaysLabel')}</p>
           <p className="text-2xl font-black text-[#F4F8F5] mt-1">{totalRainDays}</p>
         </div>
         <div className="bg-[#10251F]/50 rounded-2xl p-4 border border-[#244D3F]/50">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Skipped</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('skippedLabel')}</p>
           <p className="text-2xl font-black text-[#F4B740] mt-1">{totalSkips}</p>
         </div>
         <div className="bg-[#10251F]/50 rounded-2xl p-4 border border-[#244D3F]/50">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Rainfall</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('rainfallWordLabel')}</p>
           <p className="text-2xl font-black text-[#64D995] mt-1">{totalRainMm} mm</p>
         </div>
       </div>
@@ -67,11 +67,11 @@ export const RainSkipCard: React.FC<RainSkipCardProps> = ({ readingsHistory }) =
       {rainDays.length === 0 ? (
         <div className="bg-[#10251F] rounded-2xl p-8 text-center border border-[#244D3F]">
           <Clock className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
-          <p className="text-sm text-[#A9BDB1]">No rain days recorded. Rain-skip events appear when rainfall is detected and irrigation is automatically deferred.</p>
+          <p className="text-sm text-[#A9BDB1]">{t('noRainDays')}</p>
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">Recent Events</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">{t('recentEventsLabel')}</p>
           {rainDays.slice(0, 5).map((event) => (
             <div key={event.date} className="flex items-center justify-between bg-[#10251F]/50 rounded-xl p-3 border border-[#244D3F]/50">
               <div className="flex items-center gap-3">

@@ -88,10 +88,13 @@ def _load_thresholds(db: Session, field_id: str) -> Optional[FieldThreshold]:
 
 
 def _load_latest_reading(db: Session, field_id: str) -> Optional[SensorReading]:
-    """Load the most recent sensor reading for a field."""
+    """Load the most recent VALID sensor reading for a field."""
     return db.scalar(
         select(SensorReading)
-        .where(SensorReading.field_id == field_id)
+        .where(
+            SensorReading.field_id == field_id,
+            SensorReading.quality_status.in_(["valid", "accepted"]),
+        )
         .order_by(SensorReading.recorded_at.desc())
     )
 
@@ -102,7 +105,7 @@ def _load_recent_readings(
     hours: int = 6,
     reference_time: Optional[datetime] = None,
 ) -> list[SensorReading]:
-    """Load recent sensor readings for a field within the given window."""
+    """Load recent VALID sensor readings for a field within the given window."""
     if reference_time is None:
         reference_time = datetime.now(timezone.utc)
     cutoff = reference_time - timedelta(hours=hours)
@@ -112,6 +115,7 @@ def _load_recent_readings(
             .where(
                 SensorReading.field_id == field_id,
                 SensorReading.soil_moisture.is_not(None),
+                SensorReading.quality_status.in_(["valid", "accepted"]),
                 SensorReading.recorded_at >= cutoff,
             )
             .order_by(SensorReading.recorded_at.asc())
@@ -229,8 +233,6 @@ def evaluate_low_moisture(
         return None
     if not latest or latest.soil_moisture is None:
         return None
-    if latest.quality_status and latest.quality_status != "valid":
-        return None
     if latest.soil_moisture >= thresholds.min_moisture:
         return None
     return AlertCondition(
@@ -255,8 +257,6 @@ def evaluate_critical_moisture(
     if not thresholds or thresholds.critical_moisture is None:
         return None
     if not latest or latest.soil_moisture is None:
-        return None
-    if latest.quality_status and latest.quality_status != "valid":
         return None
     if latest.soil_moisture >= thresholds.critical_moisture:
         return None
@@ -396,8 +396,6 @@ def evaluate_temperature_low(
         return None
     if not latest or latest.temperature is None:
         return None
-    if latest.quality_status and latest.quality_status != "valid":
-        return None
     if latest.temperature >= thresholds.min_temperature:
         return None
     return AlertCondition(
@@ -422,8 +420,6 @@ def evaluate_temperature_high(
     if not thresholds or thresholds.max_temperature is None:
         return None
     if not latest or latest.temperature is None:
-        return None
-    if latest.quality_status and latest.quality_status != "valid":
         return None
     if latest.temperature <= thresholds.max_temperature:
         return None

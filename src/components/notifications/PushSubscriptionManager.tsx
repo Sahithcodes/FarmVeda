@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { apiClient } from '../../services/apiClient';
 import {
   Wifi, RefreshCw, BellOff, Bell, X, CheckCircle2, AlertTriangle, Play,
@@ -7,6 +8,7 @@ import {
 const VAPID_APPLICATION_SERVER_KEY_URL = '/api/v1/notifications/vapid-public-key';
 
 export const PushSubscriptionManager: React.FC = () => {
+  const { t } = useLanguage();
   const [supported, setSupported] = useState<boolean | null>(null);
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [subscriptions, setSubscriptions] = useState<Array<{ id: string; endpoint: string; created_at: string }>>([]);
@@ -29,7 +31,7 @@ export const PushSubscriptionManager: React.FC = () => {
       setSubscriptions(subs);
       setSubscribed(subs.length > 0);
     } catch (err: any) {
-      setError(err?.message || 'Unable to load push subscriptions.');
+      setError(err?.message || t('pushLoadFailedText'));
     } finally {
       setLoading(false);
     }
@@ -49,19 +51,19 @@ export const PushSubscriptionManager: React.FC = () => {
   const subscribe = async () => {
     if (!supported) return;
     setError(null);
-    setStatus('Requesting permission…');
+    setStatus(t('pushRequestingPermissionText'));
     try {
       const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       await registration.update();
 
       const { public_key } = await apiClient.getVapidPublicKey();
       if (!public_key) {
-        throw new Error('VAPID public key not configured on the backend.');
+        throw new Error(t('vapidMissingText'));
       }
 
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        throw new Error('Notification permission was not granted.');
+        throw new Error(t('pushPermissionDeniedText'));
       }
 
       const subscription = await registration.pushManager.subscribe({
@@ -71,7 +73,7 @@ export const PushSubscriptionManager: React.FC = () => {
 
       const subJson = subscription.toJSON();
       const endpoint = subJson.endpoint;
-      if (!endpoint) throw new Error('Push subscription endpoint is missing.');
+      if (!endpoint) throw new Error(t('pushEndpointMissingText'));
       const keys = subJson.keys || {};
       await apiClient.subscribePush({
         endpoint,
@@ -81,9 +83,9 @@ export const PushSubscriptionManager: React.FC = () => {
 
       await load();
       setSubscribed(true);
-      setStatus('Subscribed to push notifications.');
+      setStatus(t('pushSubscribedText'));
     } catch (err: any) {
-      setError(err?.message || 'Failed to subscribe to push notifications.');
+      setError(err?.message || t('pushSubscribeFailedText'));
       setStatus(null);
     } finally {
       setStatus(null);
@@ -95,9 +97,9 @@ export const PushSubscriptionManager: React.FC = () => {
     try {
       await apiClient.unsubscribePush(endpoint);
       await load();
-      setStatus('Unsubscribed from push notifications.');
+      setStatus(t('pushUnsubscribedText'));
     } catch (err: any) {
-      setError(err?.message || 'Failed to unsubscribe.');
+      setError(err?.message || t('pushUnsubscribeFailedText'));
     } finally {
       setStatus(null);
     }
@@ -107,7 +109,7 @@ export const PushSubscriptionManager: React.FC = () => {
     return (
       <div className="bg-[#0B1713] text-[#F4F8F5] min-h-[300px] flex flex-col items-center justify-center p-6">
         <RefreshCw className="w-8 h-8 text-[#64D995] animate-spin mb-3" />
-        <p className="text-xs text-[#A9BDB1]">Loading push subscription status…</p>
+        <p className="text-xs text-[#A9BDB1]">{t('pushLoadingText')}</p>
       </div>
     );
   }
@@ -118,10 +120,10 @@ export const PushSubscriptionManager: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-[#F4F8F5] flex items-center gap-2">
             <Wifi className="w-6 h-6 text-[#64D995]" />
-            Web Push Notifications
+            {t('webPushTitle')}
           </h2>
           <p className="text-xs text-[#A9BDB1] mt-1">
-            Receive alerts on Android Chrome via the browser Push API — no native app required.
+            {t('webPushSubtitle')}
           </p>
         </div>
         {error && (
@@ -135,9 +137,9 @@ export const PushSubscriptionManager: React.FC = () => {
       {supported === false && (
         <div className="bg-[#10251F] rounded-2xl p-6 text-center border border-[#244D3F]">
           <BellOff className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
-          <div className="text-sm font-medium text-[#F4F8F5] mb-1">Push notifications not supported</div>
+          <div className="text-sm font-medium text-[#F4F8F5] mb-1">{t('pushNotSupportedTitle')}</div>
           <p className="text-xs text-[#A9BDB1]">
-            Your browser or device does not support the Push API or service workers. Use in-app, SMS, or email instead.
+            {t('pushNotSupportedText')}
           </p>
         </div>
       )}
@@ -147,26 +149,26 @@ export const PushSubscriptionManager: React.FC = () => {
           {!subscribed && (
             <button
               onClick={subscribe}
-              disabled={status === 'Requesting permission…'}
+              disabled={status === t('pushRequestingPermissionText')}
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white bg-[#2E8B57] hover:bg-[#1F6B41] disabled:opacity-60 transition-colors"
             >
               <Play className="w-4 h-4" />
-              {status === 'Requesting permission…' ? 'Subscribing…' : 'Subscribe to Push Alerts'}
+              {status === t('pushRequestingPermissionText') ? t('subscribingWordLabel') : t('subscribePushAlertsLabel')}
             </button>
           )}
           {subscribed && (
             <div className="flex items-center justify-between bg-[#10251F]/50 rounded-xl p-3 border border-[#244D3F]/50">
               <div className="flex items-center gap-2">
                 <Bell className="w-4 h-4 text-[#64D995]" />
-                <span className="text-sm text-[#F4F8F5] font-medium">Push alerts enabled</span>
+                <span className="text-sm text-[#F4F8F5] font-medium">{t('pushAlertsEnabledText')}</span>
               </div>
-              <span className="text-[10px] text-[#64D995] font-bold">Active</span>
+              <span className="text-[10px] text-[#64D995] font-bold">{t('activeWordLabel')}</span>
             </div>
           )}
           <div>
-            <h3 className="text-xs font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">Registered Subscriptions</h3>
+            <h3 className="text-xs font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">{t('registeredSubscriptionsTitle')}</h3>
             {subscriptions.length === 0 ? (
-              <p className="text-xs text-[#A9BDB1]/60">No push subscriptions registered.</p>
+              <p className="text-xs text-[#A9BDB1]/60">{t('noPushSubscriptionsText')}</p>
             ) : (
               <div className="space-y-2">
                 {subscriptions.map((sub) => (
@@ -180,7 +182,7 @@ export const PushSubscriptionManager: React.FC = () => {
                     <button
                       onClick={() => unsubscribe(sub.endpoint)}
                       className="p-1.5 rounded text-[#A9BDB1] hover:text-[#E45B5B] hover:bg-[#E45B5B]/10 transition-colors"
-                      title="Unsubscribe"
+                      title={t('unsubscribeTitleLabel')}
                     >
                       <X className="w-3 h-3" />
                     </button>

@@ -35,7 +35,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
   fieldName,
   backendMode = false,
 }) => {
-  const { t, language } = useLanguage();
+  const { t, locale } = useLanguage();
   const [timeframe, setTimeframe] = useState<'today' | '7days' | '30days'>('7days');
 
   // Filter history based on timeframe
@@ -62,8 +62,8 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
     const d = new Date(r.timestamp);
     const label =
       timeframe === 'today'
-        ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : `${d.getDate()} ${d.toLocaleString('default', { month: 'short' })}`;
+        ? d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+        : `${d.getDate()} ${d.toLocaleString(locale, { month: 'short' })}`;
     return {
       time: label,
       moisture: r.moisturePercent,
@@ -89,7 +89,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
 
   const getMoistureAdvice = () => {
     if (currentMoist == null) {
-      return { text: 'No backend sensor readings are available for this field and time range.', icon: AlertTriangle, color: 'text-[#A9BDB1]', bg: 'bg-[#10251F] border-[#244D3F]' };
+      return { text: t('noBackendReadingsText'), icon: AlertTriangle, color: 'text-[#A9BDB1]', bg: 'bg-[#10251F] border-[#244D3F]' };
     } else if (currentMoist < 45) {
       return {
         text: t('moistureDryNote'),
@@ -127,9 +127,9 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
             <span>{t('analyticsTitle')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-            {fieldName ? `Root telemetry for ${fieldName}` : t('analyticsSubtitle')}
+            {fieldName ? t('rootTelemetryForFieldText', undefined, { field: fieldName }) : t('analyticsSubtitle')}
           </p>
-          {backendMode && currentReading?.source === 'synthetic_demo' && <p className="text-[11px] text-[#F4B740] mt-1">Synthetic demo readings · not real farm measurements</p>}
+          {backendMode && currentReading?.source === 'synthetic_demo' && <p className="text-[11px] text-[#F4B740] mt-1">{t('sampleDataNote')}</p>}
         </div>
 
         {/* Timeframe buttons */}
@@ -177,7 +177,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
             <p className="text-xs font-bold text-[#A9BDB1]">{t('averageMoisture')}</p>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-3xl font-black text-[#F4F8F5]">{avgMoisture == null ? '—' : `${Math.round(avgMoisture)}%`}</span>
-              <span className="text-xs text-[#64D995] font-bold">{backendMode ? 'Recorded average' : 'Optimal'}</span>
+              <span className="text-xs text-[#64D995] font-bold">{backendMode ? t('recordedAverageLabel') : t('optimalWordLabel')}</span>
             </div>
           </div>
         </div>
@@ -190,7 +190,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
             <p className="text-xs font-bold text-[#A9BDB1]">{t('maxMoisture')}</p>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-3xl font-black text-[#F4F8F5]">{maxMoisture == null ? '—' : `${maxMoisture}%`}</span>
-              <span className="text-xs text-[#A9BDB1]/70 font-semibold">Post-rain</span>
+              <span className="text-xs text-[#A9BDB1]/70 font-semibold">{t('postRainLabel')}</span>
             </div>
           </div>
         </div>
@@ -203,7 +203,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
             <p className="text-xs font-bold text-[#A9BDB1]">{t('minMoisture')}</p>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-3xl font-black text-[#F4F8F5]">{minMoisture == null ? '—' : `${minMoisture}%`}</span>
-              <span className="text-xs text-[#A9BDB1]/70 font-semibold">Pre-irrigation</span>
+              <span className="text-xs text-[#A9BDB1]/70 font-semibold">{t('preIrrigationLabel')}</span>
             </div>
           </div>
         </div>
@@ -215,27 +215,27 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
           <div>
             <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
               <Droplets className="w-4 h-4 text-[#64D995]" />
-              <span>Soil Hydration Curve (%)</span>
+              <span>{t('soilHydrationCurveTitle')}</span>
             </h3>
             <p className="text-xs text-[#A9BDB1] font-medium">
-              Highlighted green band represents ideal crop moisture target (50% – 75%)
+              {t('targetBandCaptionText')}
             </p>
           </div>
 
           <div className="flex items-center gap-3 text-xs font-bold">
             <span className="flex items-center gap-1.5 text-[#F4F8F5]">
               <span className="w-3 h-3 rounded-full bg-[#64D995] inline-block shadow-sm shadow-[#64D995]/50" />
-              <span>Moisture %</span>
+              <span>{t('soilMoisturePercent')}</span>
             </span>
             <span className="flex items-center gap-1.5 text-[#A9BDB1]">
               <span className="w-3 h-1 bg-[#2E8B57] inline-block" />
-              <span>Target Band</span>
+              <span>{t('targetBandLabel')}</span>
             </span>
           </div>
         </div>
 
         <div className="h-72 w-full">
-          {backendMode && chartData.length === 0 ? <div className="h-full flex items-center justify-center text-sm text-[#A9BDB1]">No readings recorded for this field and time range.</div> :
+          {backendMode && chartData.length === 0 ? <div className="h-full flex items-center justify-center text-sm text-[#A9BDB1]">{t('noReadingsRangeText')}</div> :
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={chartData}
@@ -281,6 +281,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
               <Line
                 type="monotone"
                 dataKey="moisture"
+                name={t('soilMoisturePercent')}
                 stroke="#64D995"
                 strokeWidth={3.5}
                 dot={{ fill: '#2E8B57', stroke: '#64D995', r: 4 }}
@@ -296,7 +297,7 @@ export const MoistureChart: React.FC<MoistureChartProps> = ({
           <AdviceIcon className={`w-6 h-6 flex-shrink-0 ${advice.color}`} />
           <div>
             <h4 className={`text-xs font-bold uppercase tracking-wider ${advice.color}`}>
-              {language === 'hi' ? 'कृषि सलाह' : language === 'kn' ? 'ಕೃಷಿ ಸಲಹೆ' : 'Agricultural Advice'}
+              {t('agriculturalAdviceLabel')}
             </h4>
             <p className="text-xs sm:text-sm font-extrabold text-[#F4F8F5] mt-0.5">
               {advice.text}

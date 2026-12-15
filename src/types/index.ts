@@ -159,6 +159,17 @@ export interface IrrigationSchedule {
   irrigation_required_within_6h?: boolean | null;
   predicted_irrigation_minutes?: number | null;
   warnings?: string[];
+  recommendation?: string | null;
+  status_code?: string;
+  water_depth_mm?: number | null;
+  water_volume_liters?: number | null;
+  pump_runtime_minutes?: number | null;
+  current_moisture?: number | null;
+  last_reading_at?: string | null;
+  last_reading_age_hours?: number | null;
+  data_source?: string | null;
+  stale?: boolean;
+  reasons?: string[];
 }
 
 export interface DailyActivity {

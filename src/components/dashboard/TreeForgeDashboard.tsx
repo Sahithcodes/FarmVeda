@@ -119,7 +119,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <Sun className="w-4 h-4 text-[#F4B740]" />
                 <h3 className="font-extrabold text-sm text-[#F4F8F5] tracking-tight">
-                  Environmental Conditions
+                  {t('aroundYourField')}
                 </h3>
               </div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1D4033] text-[#64D995] border border-[#244D3F]">
@@ -139,7 +139,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                       <Thermometer className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-[11px] text-[#A9BDB1] font-semibold block">Air Temperature</span>
+                      <span className="text-[11px] text-[#A9BDB1] font-semibold block">{t('metricTemperature')}</span>
                       <span className="text-xl font-black text-[#F4F8F5]">{latestReading ? `${temp}°C` : backendMode ? '—' : `${temp}°C`}</span>
                     </div>
                   </div>
@@ -163,7 +163,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                       <Waves className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-[11px] text-[#A9BDB1] font-semibold block">Relative Humidity</span>
+                      <span className="text-[11px] text-[#A9BDB1] font-semibold block">{t('metricHumidity')}</span>
                       <span className="text-xl font-black text-[#F4F8F5]">{latestReading ? `${humidity}%` : backendMode ? '—' : `${humidity}%`}</span>
                     </div>
                   </div>
@@ -204,11 +204,11 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               {!backendMode && <div className="grid grid-cols-2 gap-2 text-[11px] text-[#A9BDB1] font-semibold">
                 <div className="p-2.5 rounded-xl bg-[#10251F] border border-[#244D3F]/40 flex items-center gap-2">
                   <Wind className="w-3.5 h-3.5 text-[#64D995]" />
-                  <span>14 km/h SW</span>
+                  <span>{t('demoWindText')}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#10251F] border border-[#244D3F]/40 flex items-center gap-2">
                   <Sun className="w-3.5 h-3.5 text-[#F4B740]" />
-                  <span>UV Index: 5.2</span>
+                  <span>{t('uvIndexText', undefined, { n: '5.2' })}</span>
                 </div>
               </div>}
             </div>
@@ -220,14 +220,14 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <Radio className="w-4 h-4 text-[#64D995]" />
                 <h3 className="font-extrabold text-sm text-[#F4F8F5] tracking-tight">
-                  Telemetry Mesh Nodes
+                  {t('telemetryNodesTitle')}
                 </h3>
               </div>
               <button
                 onClick={() => onNavigateTab('sensors')}
                 className="text-xs font-bold text-[#64D995] hover:text-white flex items-center gap-0.5 cursor-pointer"
               >
-                <span>Nodes</span>
+                <span>{t('sensorCount')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -237,7 +237,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#64D995] animate-ping" />
                   <div>
-                    <span className="text-xs font-extrabold text-[#F4F8F5]">Network Status</span>
+                    <span className="text-xs font-extrabold text-[#F4F8F5]">{t('networkStatusLabel')}</span>
                     <p className="text-[10px] text-[#A9BDB1]">{backendMode ? 'Backend sensor registry' : 'LoRaWAN Mesh / Local DB'}</p>
                   </div>
                 </div>
@@ -248,11 +248,11 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
 
               <div className="grid grid-cols-2 gap-2 text-center text-xs">
                 <div className="p-2.5 rounded-xl bg-[#10251F] border border-[#244D3F]/40">
-                  <span className="text-[10px] text-[#A9BDB1] block uppercase font-bold">Avg Battery</span>
+                  <span className="text-[10px] text-[#A9BDB1] block uppercase font-bold">{t('avgBatteryLabel')}</span>
                   <span className="text-sm font-black text-[#64D995] mt-0.5 block">{backendMode ? '—' : '94%'}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#10251F] border border-[#244D3F]/40">
-                  <span className="text-[10px] text-[#A9BDB1] block uppercase font-bold">RSSI Signal</span>
+                  <span className="text-[10px] text-[#A9BDB1] block uppercase font-bold">{t('rssiSignalLabel')}</span>
                   <span className="text-sm font-black text-[#64D995] mt-0.5 block">{backendMode ? '—' : '-68 dBm'}</span>
                 </div>
               </div>
@@ -263,11 +263,11 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
           <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
             <h4 className="text-xs font-extrabold text-[#A9BDB1] uppercase tracking-wider mb-3 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-[#64D995]" />
-              <span>Soil Chemistry & Vitality</span>
+              <span>{t('soilChemistryTitle')}</span>
             </h4>
             <div className="space-y-2.5 text-xs font-semibold">
               <div className="flex items-center justify-between">
-                <span className="text-[#A9BDB1]">Soil pH (Root Level)</span>
+                <span className="text-[#A9BDB1]">{t('soilPhLabel')}</span>
                 <span className="text-[#64D995] font-black">{backendMode ? 'Not measured' : '6.8 (Neutral Ideal)'}</span>
               </div>
               <div className="w-full bg-[#10251F] h-1.5 rounded-full overflow-hidden">
@@ -275,7 +275,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[#A9BDB1]">NPK Nutrient Ratio</span>
+                <span className="text-[#A9BDB1]">{t('npkRatioLabel')}</span>
                 <span className="text-[#F4F8F5] font-bold">{backendMode ? 'Not measured' : 'Balanced (N:42, P:18, K:35)'}</span>
               </div>
               <div className="w-full bg-[#10251F] h-1.5 rounded-full overflow-hidden">
@@ -298,7 +298,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#2E8B57]/20 text-[#64D995] border border-[#64D995]/30">
-                    Active Farm Overview
+                    {t('activeFarmOverview')}
                   </span>
                   <span className="text-xs text-[#A9BDB1] font-semibold">
                     📍 {activeFarm?.village || activeFarm?.location || 'Mandya, Karnataka'}
@@ -308,7 +308,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                   {activeFarm?.name || activeFarm?.farmName || 'Annapurna Organic Farm'}
                 </h2>
                 <p className="text-xs text-[#A9BDB1] font-medium mt-0.5">
-                  Farmer: <strong className="text-[#F4F8F5] font-bold">{activeFarm?.ownerName || activeFarm?.farmerName || 'Ramesh Patel'}</strong> • Total Land: <strong className="text-[#F4F8F5] font-bold">{activeFarm?.totalArea || 5.0} {activeFarm?.areaUnit || 'Acres'}</strong>
+                  {t('farmer')}: <strong className="text-[#F4F8F5] font-bold">{activeFarm?.ownerName || activeFarm?.farmerName || 'Ramesh Patel'}</strong> • {t('totalLandLabel')}: <strong className="text-[#F4F8F5] font-bold">{activeFarm?.totalArea || 5.0} {activeFarm?.areaUnit || 'Acres'}</strong>
                 </p>
               </div>
 
@@ -318,7 +318,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                   className="px-4 py-2.5 rounded-2xl bg-[#1D4033] hover:bg-[#244D3F] border border-[#244D3F] text-xs font-bold text-[#64D995] hover:text-[#F4F8F5] transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <Sprout className="w-4 h-4" />
-                  <span>My Farms</span>
+                  <span>{t('navFarms')}</span>
                 </button>
               </div>
             </div>
@@ -327,7 +327,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
             {activeFields.length > 0 && (
               <div className="mt-5 pt-4 border-t border-[#244D3F]/70">
                 <span className="text-[11px] text-[#A9BDB1] font-bold uppercase tracking-wider block mb-2">
-                  Select Plot / Field:
+                  {t('selectPlotField')}
                 </span>
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                   {activeFields.map((f) => {
@@ -364,10 +364,10 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                   </div>
                   <div>
                     <h3 className="text-lg font-black text-[#F4F8F5] tracking-tight">
-                      Primary Soil Moisture Telemetry
+                      {t('primarySoilTelemetry')}
                     </h3>
                     <p className="text-xs text-[#A9BDB1] font-medium">
-                      Sensor: <strong className="text-[#F4F8F5]">{activeSensor?.sensorCode || activeField?.sensorId || (backendMode ? 'Unavailable' : 'SN-PADDY-01')}</strong> • {backendMode ? 'Threshold: see advisory' : 'Target Band: 50% – 75%'}
+                      {t('sensorWordLabel')}: <strong className="text-[#F4F8F5]">{activeSensor?.sensorCode || activeField?.sensorId || (backendMode ? 'Unavailable' : 'SN-PADDY-01')}</strong> • {backendMode ? 'Threshold: see advisory' : 'Target Band: 50% – 75%'}
                     </p>
                   </div>
                 </div>
@@ -388,7 +388,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                   onClick={handlePulse}
                   disabled={isPulsing}
                   className="p-2.5 rounded-2xl bg-[#10251F] hover:bg-[#1D4033] border border-[#244D3F] text-[#64D995] hover:text-[#F4F8F5] transition-all cursor-pointer shadow-sm active:scale-95"
-                  title="Simulate Instant Sensor Reading Pulse"
+                  title={t('simulatePulseTitle')}
                 >
                   <RefreshCw className={`w-4 h-4 ${isPulsing ? 'animate-spin text-[#64D995]' : ''}`} />
                 </button>
@@ -426,7 +426,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                     <span className="text-4xl font-black text-[#F4F8F5] tracking-tight">{latestReading ? `${moisture}%` : backendMode ? '—' : `${moisture}%`}</span>
-                    <span className="text-[10px] font-bold text-[#A9BDB1] uppercase">Root Moisture</span>
+                    <span className="text-[10px] font-bold text-[#A9BDB1] uppercase">{t('metricSoilMoisture')}</span>
                   </div>
                 </div>
 
@@ -437,10 +437,10 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
 
               {/* Depth Breakdown & Agronomic Target Band */}
               <div className="sm:col-span-7 space-y-3.5">
-                {backendMode ? <p className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/50 text-xs text-[#A9BDB1]">The backend provides one soil moisture measurement per reading. Soil depth values and real-time pump control are not available. Review the experimental watering recommendation on the Irrigation page.</p> : <>
+                {backendMode ? <p className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/50 text-xs text-[#A9BDB1]">{t('soilBackendNote')}</p> : <>
                 <div>
                   <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-[#A9BDB1]">Topsoil Stratum (0 - 15 cm)</span>
+                    <span className="text-[#A9BDB1]">{t('topsoilLabel')}</span>
                     <span className="text-[#F4F8F5] font-black">{Math.max(20, moisture - 5)}%</span>
                   </div>
                   <div className="w-full bg-[#10251F] border border-[#244D3F]/40 h-2.5 rounded-full overflow-hidden">
@@ -450,7 +450,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
 
                 <div>
                   <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-[#A9BDB1]">Active Root Zone (15 - 30 cm)</span>
+                    <span className="text-[#A9BDB1]">{t('activeRootZoneLabel')}</span>
                     <span className="text-[#64D995] font-black">{moisture}%</span>
                   </div>
                   <div className="w-full bg-[#10251F] border border-[#244D3F]/40 h-2.5 rounded-full overflow-hidden">
@@ -460,7 +460,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
 
                 <div>
                   <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-[#A9BDB1]">Deep Subsoil (30 - 45 cm)</span>
+                    <span className="text-[#A9BDB1]">{t('deepSubsoilLabel')}</span>
                     <span className="text-[#F4F8F5] font-black">{Math.min(95, moisture + 4)}%</span>
                   </div>
                   <div className="w-full bg-[#10251F] border border-[#244D3F]/40 h-2.5 rounded-full overflow-hidden">
@@ -483,14 +483,14 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
             {/* Bottom Actions for Soil Analytics */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#244D3F]/70 text-xs">
               <span className="text-[#A9BDB1] font-medium">
-                Crop: <strong className="text-[#F4F8F5] font-bold">{activeField?.cropType || 'Rice'}</strong> • Soil: <strong className="text-[#F4F8F5] font-bold">{activeField?.soilType || 'Loamy Soil'}</strong>
+                {t('cropWordLabel')}: <strong className="text-[#F4F8F5] font-bold">{activeField?.cropType || 'Rice'}</strong> • {t('soilWordLabel')}: <strong className="text-[#F4F8F5] font-bold">{activeField?.soilType || 'Loamy Soil'}</strong>
               </span>
 
               <button
                 onClick={() => onNavigateTab('analytics')}
                 className="font-bold text-[#64D995] hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
               >
-                <span>View Full Moisture Graph</span>
+                <span>{t('viewFullMoistureGraph')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -501,7 +501,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
             <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
               <h4 className="text-xs font-extrabold text-[#A9BDB1] uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <Sprout className="w-3.5 h-3.5 text-[#64D995]" />
-                <span>Crop Growth Stage</span>
+                <span>{t('cropGrowthStage')}</span>
               </h4>
               <p className="text-lg font-black text-[#F4F8F5]">{activeField?.cropType || 'Paddy / Rice'}</p>
               <div className="flex items-center gap-2 text-xs text-[#A9BDB1] font-semibold mt-1">
@@ -515,7 +515,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
             <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
               <h4 className="text-xs font-extrabold text-[#A9BDB1] uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <Power className="w-3.5 h-3.5 text-[#64D995]" />
-                <span>Smart Drip System</span>
+                <span>{t('smartDripSystem')}</span>
               </h4>
               <div className="flex items-center justify-between">
                 <p className="text-lg font-black text-[#F4F8F5]">{activeField?.irrigationType || 'Drip Irrigation'}</p>
@@ -524,7 +524,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
                 </span>
               </div>
               <p className="text-xs text-[#A9BDB1] font-semibold mt-1">
-                {backendMode ? 'No physical pump is connected or controlled.' : <>Automation mode: <strong className="text-[#64D995] font-bold">{irrigationSchedule?.mode === 'auto' ? 'AI Smart Auto' : 'Manual'}</strong></>}
+                {backendMode ? 'No physical pump is connected or controlled.' : <>{t('automationModeLabel')}: <strong className="text-[#64D995] font-bold">{irrigationSchedule?.mode === 'auto' ? 'AI Smart Auto' : 'Manual'}</strong></>}
               </p>
             </div>
           </div>
@@ -535,34 +535,34 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
             Span 3 on Desktop
         ========================================= */}
         <div className="lg:col-span-3 space-y-5">
-          {/* 3.1 Next Upcoming Irrigation Schedule */}
+          {/* 3.1 Next {t('upcomingIrrigation')} Schedule */}
           <div className="bg-gradient-to-br from-[#10251F] via-[#17332A] to-[#10251F] rounded-3xl p-5 border border-[#244D3F] shadow-xl relative overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-[#244D3F]/70">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#F4B740]" />
                 <h3 className="font-extrabold text-sm text-[#F4F8F5] tracking-tight">
-                  Upcoming Irrigation
+                  {t('upcomingIrrigation')}
                 </h3>
               </div>
               <button
                 onClick={() => onNavigateTab('irrigation')}
                 className="text-xs font-bold text-[#64D995] hover:text-white flex items-center gap-0.5 cursor-pointer"
               >
-                <span>Control</span>
+                <span>{t('controlWordLabel')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             <div className="mt-3 space-y-3">
-              {backendMode ? <p className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/50 text-xs text-[#A9BDB1]">No schedule is available in the dashboard. View recorded schedules and irrigation events on the Irrigation page. No physical pump is controlled.</p> : <>
+              {backendMode ? <p className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/50 text-xs text-[#A9BDB1]">{t('noScheduleDashboard')}</p> : <>
               <div className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/50">
-                <span className="text-[11px] text-[#A9BDB1] font-bold block uppercase">Scheduled Slot</span>
+                <span className="text-[11px] text-[#A9BDB1] font-bold block uppercase">{t('scheduledSlotLabel')}</span>
                 <div className="flex items-center justify-between mt-1">
                   <span className="text-xl font-black text-[#F4B740]">
                     {irrigationSchedule?.nextIrrigationTime || '05:00 PM'}
                   </span>
                   <span className="text-xs font-bold text-[#64D995] bg-[#1D4033] px-2 py-0.5 rounded-lg border border-[#244D3F]">
-                    45 Mins
+                    45 {t('minutesShort')}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#A9BDB1] mt-1">
@@ -573,13 +573,13 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               {nextActivity && (
                 <div className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/40 flex items-center justify-between">
                   <div className="pr-2">
-                    <span className="text-[10px] text-[#A9BDB1] uppercase font-bold block">Next Task</span>
+                    <span className="text-[10px] text-[#A9BDB1] uppercase font-bold block">{t('nextTaskLabel')}</span>
                     <span className="text-xs font-bold text-[#F4F8F5] truncate block max-w-[130px]">{nextActivity.title}</span>
                   </div>
                   <button
                     onClick={() => onUpdateActivity({ ...nextActivity, status: 'completed' })}
                     className="p-2 rounded-xl bg-[#2E8B57] text-white hover:bg-[#359d63] transition-all cursor-pointer shadow-sm active:scale-95 flex-shrink-0"
-                    title="Mark Done"
+                    title={t('markCompleteTitle')}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   </button>
@@ -595,29 +595,29 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-[#64D995]" />
                 <h3 className="font-extrabold text-sm text-[#F4F8F5] tracking-tight">
-                  Moisture Forecast
+                  {t('moistureForecastTitle')}
                 </h3>
               </div>
               <button
                 onClick={() => onNavigateTab('analytics')}
                 className="text-xs font-bold text-[#64D995] hover:text-white flex items-center gap-0.5 cursor-pointer"
               >
-                <span>Analytics</span>
+                <span>{t('analyticsWordTitle')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             <div className="mt-3 space-y-3">
-              {backendMode ? <p className="text-xs text-[#A9BDB1] leading-relaxed">No validated moisture prediction is available. Use Analytics to review recorded history and Irrigation to review the experimental watering recommendation.</p> : <>
+              {backendMode ? <p className="text-xs text-[#A9BDB1] leading-relaxed">{t('noValidatedPrediction')}</p> : <>
               <p className="text-xs text-[#A9BDB1] leading-relaxed">
-                Soil evapotranspiration rate: <strong className="text-[#F4F8F5]">4.2 mm/day</strong>. Moisture expected to drop to <strong className="text-[#F4B740]">54%</strong> by tomorrow afternoon without rain.
+                {t('soilEtRateLabel')} <strong className="text-[#F4F8F5]">4.2 mm/day</strong>. {t('moistureDropStart')} <strong className="text-[#F4B740]">54%</strong> {t('moistureDropEnd')}
               </p>
 
               {/* Mini Sparkline Visualization */}
               <div className="p-3 rounded-2xl bg-[#10251F] border border-[#244D3F]/40">
                 <div className="flex justify-between text-[11px] font-bold text-[#A9BDB1] mb-2">
-                  <span>Past 7 Days Stability</span>
-                  <span className="text-[#64D995]">Steady (+3%)</span>
+                  <span>{t('past7DaysStability')}</span>
+                  <span className="text-[#64D995]">{t('steadyTrendLabel')} (+3%)</span>
                 </div>
                 <div className="h-10 flex items-end gap-1.5 pt-1">
                   {(backendMode ? (latestReading ? [moisture] : []) : [62, 65, 59, 74, 70, 66, moisture]).map((val, idx) => (
@@ -642,41 +642,41 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <CloudRain className="w-4 h-4 text-sky-400" />
                 <h3 className="font-extrabold text-sm text-[#F4F8F5] tracking-tight">
-                  Agro-Weather Window
+                  {t('agroWeatherWindow')}
                 </h3>
               </div>
               <button
                 onClick={() => onNavigateTab('weather')}
                 className="text-xs font-bold text-[#64D995] hover:text-white flex items-center gap-0.5 cursor-pointer"
               >
-                <span>5-Day</span>
+                <span>{t('fiveDayShort')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             <div className="mt-3 space-y-2">
-              {backendMode ? <div className="p-3 rounded-xl bg-[#10251F] border border-[#244D3F]/40 text-xs text-[#A9BDB1]">Weather forecast details are available on the Weather page when the provider is configured.</div> : <>
+              {backendMode ? <div className="p-3 rounded-xl bg-[#10251F] border border-[#244D3F]/40 text-xs text-[#A9BDB1]">{t('weatherProviderNote')}</div> : <>
               <div className="p-2.5 rounded-xl bg-[#10251F] border border-[#244D3F]/40 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <Sun className="w-4 h-4 text-[#F4B740]" />
-                  <span className="text-[#F4F8F5] font-bold">Today</span>
+                  <span className="text-[#F4F8F5] font-bold">{t('today')}</span>
                 </div>
                 <span className="text-[#A9BDB1]">30° / 21°</span>
-                <span className="text-[#64D995] font-bold">Clear</span>
+                <span className="text-[#64D995] font-bold">{t('weatherClear')}</span>
               </div>
 
               <div className="p-2.5 rounded-xl bg-[#10251F] border border-[#244D3F]/40 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <CloudRain className="w-4 h-4 text-indigo-400" />
-                  <span className="text-[#F4F8F5] font-bold">Tomorrow</span>
+                  <span className="text-[#F4F8F5] font-bold">{t('tomorrowWordLabel')}</span>
                 </div>
                 <span className="text-[#A9BDB1]">27° / 20°</span>
-                <span className="text-indigo-400 font-bold">12mm Rain</span>
+                <span className="text-indigo-400 font-bold">{t('rain12mmLabel')}</span>
               </div>
 
               <div className="p-2.5 rounded-2xl bg-[#10251F] border border-[#244D3F]/30 text-[11px] text-[#A9BDB1] mt-2">
-                <span className="text-[#64D995] font-bold block mb-0.5">🌾 Spray Window Advisory:</span>
-                Foliar nutrient spraying recommended early morning (06:30 – 09:00 AM) before winds rise.
+                <span className="text-[#64D995] font-bold block mb-0.5">🌾 {t('sprayWindowAdvisory')}</span>
+                {t('sprayWindowText')}
               </div>
               </>}
             </div>
@@ -687,12 +687,12 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="w-4 h-4 text-[#F4B740]" />
               <h3 className="font-extrabold text-sm text-[#F4F8F5] tracking-tight">
-                Survam AI Smart Advice
+                {t('survamSmartAdvice')}
               </h3>
             </div>
 
             <p className="text-xs text-[#A9BDB1] leading-relaxed">
-              {topRecommendation?.message || (backendMode ? 'Recommendations are available on the Irrigation page after loading the selected field’s backend data.' : 'Weather forecast predicts 12 mm rainfall tomorrow afternoon. You can safely withhold evening irrigation to save 650 Liters.')}
+              {topRecommendation?.message || (backendMode ? t('backendRecPageText') : t('demoRainTomorrowText'))}
             </p>
 
             <button
@@ -700,7 +700,7 @@ export const TreeForgeDashboard: React.FC<TreeForgeDashboardProps> = ({
               className="w-full mt-3 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] hover:from-[#359d63] hover:to-[#247c4b] text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#2E8B57]/20 transition-all cursor-pointer active:scale-95"
             >
               <Mic className="w-4 h-4 text-[#F4B740]" />
-              <span>Ask Survam AI (Voice)</span>
+              <span>{t('askSurvamVoice')}</span>
             </button>
           </div>
 

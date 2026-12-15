@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 import { useLanguage } from './i18n/LanguageContext';
 
@@ -34,9 +34,9 @@ import {
 
 import { Header } from './components/common/Header';
 
-import { OfflineBanner } from './components/common/OfflineBanner';
-
 import { InstallPrompt } from './components/common/InstallPrompt';
+
+import { ToastProvider, useToast } from './components/notifications/useToast';
 
 
 
@@ -175,6 +175,36 @@ export const AppContent: React.FC = () => {
   const [selectedFarmId, setSelectedFarmId] = useState<string>('');
 
   const [selectedFieldId, setSelectedFieldId] = useState<string>('');
+
+  const selectedFarmIdRef = useRef('');
+  const selectedFieldIdRef = useRef('');
+  const [initialSelection] = useState<{ farmId: string; fieldId: string }>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return { farmId: params.get('farmId') || '', fieldId: params.get('fieldId') || '' };
+    } catch {
+      return { farmId: '', fieldId: '' };
+    }
+  });
+  const [irrigationRecLoading, setIrrigationRecLoading] = useState(false);
+  const [irrigationRecError, setIrrigationRecError] = useState(false);
+
+  const syncSelectionToUrl = (farmId: string, fieldId: string) => {
+    try {
+      const url = new URL(window.location.href);
+      if (farmId) url.searchParams.set('farmId', farmId); else url.searchParams.delete('farmId');
+      if (fieldId) url.searchParams.set('fieldId', fieldId); else url.searchParams.delete('fieldId');
+      window.history.replaceState({}, '', url);
+    } catch { /* URL sync is best-effort */ }
+  };
+
+  const applySelection = (farmId: string, fieldId: string) => {
+    selectedFarmIdRef.current = farmId;
+    selectedFieldIdRef.current = fieldId;
+    setSelectedFarmId(farmId);
+    setSelectedFieldId(fieldId);
+    syncSelectionToUrl(farmId, fieldId);
+  };
 
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
 
@@ -336,27 +366,27 @@ export const AppContent: React.FC = () => {
 
 
 
-      // Set active farm & field
+      // Set active farm & field (requested > current ref > URL > first)
+      const fallbackFarmId = selectedFarmIdRef.current || initialSelection.farmId;
 
       const activeFarm =
 
-        viewFarms.find((f) => f.id === requestedFarmId) || viewFarms.find((f) => f.id === selectedFarmId) || viewFarms[0];
+        viewFarms.find((f) => f.id === requestedFarmId) || viewFarms.find((f) => f.id === fallbackFarmId) || viewFarms[0];
 
       const activeFarmId = activeFarm?.id || '';
-
-      setSelectedFarmId(activeFarmId);
-
 
 
       const activeFields = viewFields.filter((f) => f.farmId === activeFarmId);
 
+      const fallbackFieldId = selectedFieldIdRef.current || initialSelection.fieldId;
+
       const activeField =
 
-        activeFields.find((f) => f.id === requestedFieldId) || activeFields.find((f) => f.id === selectedFieldId) || activeFields[0];
+        activeFields.find((f) => f.id === requestedFieldId) || activeFields.find((f) => f.id === fallbackFieldId) || activeFields[0];
 
       const activeFieldId = activeField?.id || '';
 
-      setSelectedFieldId(activeFieldId);
+      applySelection(activeFarmId, activeFieldId);
 
 
 
@@ -378,11 +408,62 @@ export const AppContent: React.FC = () => {
 
 
 
-        // Load active irrigation schedule
+        // Load active irrigation schedule / backend recommendation for the selected field
 
         if (activeFieldId) {
 
-          const schedule = apiClient.configured ? undefined : await dbService.getIrrigationSchedule(activeFieldId);
+          let schedule: IrrigationSchedule | undefined = apiClient.configured ? undefined : await dbService.getIrrigationSchedule(activeFieldId);
+
+          if (apiClient.configured && activeFarmId) {
+
+            setIrrigationRecLoading(true);
+            setIrrigationRecError(false);
+
+            try {
+
+              const rec = await apiClient.getIrrigationRecommendation(activeFarmId, activeFieldId);
+
+              schedule = {
+                id: rec.field_id,
+                farmId: activeFarmId,
+                fieldId: activeFieldId,
+                mode: 'auto',
+                status: 'OFF',
+                moistureThreshold: 0,
+                durationMinutes: rec.suggested_minutes ?? rec.pump_runtime_minutes ?? 0,
+                lastIrrigationTime: rec.last_reading_at || '',
+                nextIrrigationTime: '',
+                waterUsedLitersToday: 0,
+                recommendation_source: rec.recommendation_source || (rec.fallback_method ? 'rule_based' : undefined),
+                irrigation_probability: rec.probability,
+                irrigation_required_within_6h: rec.recommendation ? rec.recommendation === 'irrigate_now' : null,
+                predicted_irrigation_minutes: rec.suggested_minutes,
+                warnings: rec.reasons,
+                recommendation: rec.recommendation,
+                status_code: rec.status,
+                water_depth_mm: rec.water_depth_mm,
+                water_volume_liters: rec.water_volume_liters,
+                pump_runtime_minutes: rec.pump_runtime_minutes,
+                current_moisture: rec.current_moisture,
+                last_reading_at: rec.last_reading_at,
+                last_reading_age_hours: rec.last_reading_age_hours,
+                data_source: rec.data_source,
+                stale: rec.stale,
+                reasons: rec.reasons,
+              };
+
+            } catch {
+
+              setIrrigationRecError(true);
+              schedule = undefined;
+
+            } finally {
+
+              setIrrigationRecLoading(false);
+
+            }
+
+          }
 
           setIrrigationSchedule(schedule);
 
@@ -408,15 +489,31 @@ export const AppContent: React.FC = () => {
 
     }
 
-  }, [currentUser?.id, selectedFarmId, selectedFieldId]);
+  }, [currentUser?.id]);
 
 
-
-  // Initial load
+  // Initial load (once per user; selection changes load explicitly via handlers)
+  const initialLoadDoneForRef = useRef<string | null>(null);
 
   useEffect(() => {
 
-    refreshAllData();
+    const key = currentUser?.id || 'anonymous';
+    if (initialLoadDoneForRef.current === key) return;
+    initialLoadDoneForRef.current = key;
+    void refreshAllData(initialSelection.farmId || undefined, initialSelection.fieldId || undefined);
+
+  }, [currentUser?.id, refreshAllData, initialSelection]);
+
+  useEffect(() => {
+
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const farmId = params.get('farmId') || undefined;
+      const fieldId = params.get('fieldId') || undefined;
+      if (farmId || fieldId) void refreshAllData(farmId, fieldId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
 
   }, [refreshAllData]);
 
@@ -478,11 +575,11 @@ export const AppContent: React.FC = () => {
 
   const handleSelectFarm = (farmId: string) => {
 
-    setSelectedFarmId(farmId);
+    const firstFieldId = fields.find((f) => f.farmId === farmId)?.id || '';
 
-    const farmFields = fields.filter((f) => f.farmId === farmId);
+    applySelection(farmId, firstFieldId);
 
-    setSelectedFieldId(farmFields[0]?.id || '');
+    void refreshAllData(farmId, firstFieldId || undefined);
 
   };
 
@@ -490,7 +587,11 @@ export const AppContent: React.FC = () => {
 
   const handleSelectField = (fieldId: string) => {
 
-    setSelectedFieldId(fieldId);
+    const farmId = selectedFarmIdRef.current;
+
+    applySelection(farmId, fieldId);
+
+    void refreshAllData(farmId || undefined, fieldId);
 
   };
 
@@ -664,9 +765,9 @@ export const AppContent: React.FC = () => {
 
     }
 
-    await refreshAllData();
+    applySelection(farmWithUser.id, '');
 
-    setSelectedFarmId(farmWithUser.id);
+    await refreshAllData(farmWithUser.id);
 
   };
 
@@ -742,9 +843,9 @@ export const AppContent: React.FC = () => {
 
     await dbService.addField({ ...field, userId });
 
-    await refreshAllData();
+    applySelection(field.farmId || selectedFarmIdRef.current, field.id);
 
-    setSelectedFieldId(field.id);
+    await refreshAllData(field.farmId || undefined, field.id);
 
   };
 
@@ -918,9 +1019,7 @@ export const AppContent: React.FC = () => {
 
     setLatestReading(savedReading);
 
-    setSelectedFarmId(savedReading.farmId);
-
-    setSelectedFieldId(savedReading.fieldId);
+    applySelection(savedReading.farmId, savedReading.fieldId);
 
     const newHistory = await dbService.getReadingsHistory(savedReading.fieldId, 30);
 
@@ -1040,11 +1139,9 @@ export const AppContent: React.FC = () => {
 
     setOnboardingOpen(false);
 
-    setSelectedFarmId(farmData.id);
+    applySelection(farmData.id, fieldData.id);
 
-    setSelectedFieldId(fieldData.id);
-
-    await refreshAllData();
+    await refreshAllData(farmData.id, fieldData.id);
 
   };
 
@@ -1074,7 +1171,7 @@ export const AppContent: React.FC = () => {
 
         <p className="text-xs text-[#A9BDB1] font-semibold mt-1">
 
-          Loading smart farming workspace and sensor telemetry...
+          {t('loadingWorkspaceTelemetryText')}
 
         </p>
 
@@ -1090,7 +1187,7 @@ export const AppContent: React.FC = () => {
 
     <div className="fv-app min-h-screen flex flex-col antialiased selection:bg-[#2E8B57] selection:text-white">
 
-      {apiNotice && <div role="alert" className="fv-status-banner mx-4 mt-3" aria-label="Backend notice"><span className="fv-wrap">{apiNotice}</span><button className="text-xs font-bold" onClick={() => setApiNotice('')} aria-label="Dismiss backend error" style={{ color: 'var(--fv-leaf)' }}>Dismiss</button></div>}
+      {apiNotice && <div role="alert" className="fv-status-banner mx-4 mt-3" aria-label={t('backendNoticeLabel')}><span className="fv-wrap">{apiNotice === 'Cannot reach the FarmVeda backend. Check that it is running and try again.' ? t('backendUnreachableText') : apiNotice === 'A backend request could not be completed.' ? t('backendRequestFailedText') : apiNotice}</span><button className="text-xs font-bold" onClick={() => setApiNotice('')} aria-label={t('dismissBackendErrorLabel')} style={{ color: 'var(--fv-leaf)' }}>{t('dismissWordLabel')}</button></div>}
 
       {/* Offline and Local Persistence Banner */}
 
@@ -1181,6 +1278,8 @@ export const AppContent: React.FC = () => {
               onOpenAssistant={() => setAssistantOpen(true)}
               onMapClick={handleMapClick}
               backendMode={apiClient.configured}
+              irrigationRecLoading={irrigationRecLoading}
+              irrigationRecError={irrigationRecError}
             />
           )}
 
@@ -1497,6 +1596,7 @@ export const AppContent: React.FC = () => {
 
 export const App: React.FC = () => {
 
+  const { t } = useLanguage();
   const { isAuthenticated, isLoading, navigateAuth } = useAuth();
   const [showAuth, setShowAuth] = useState<boolean>(false);
 
@@ -1521,7 +1621,7 @@ export const App: React.FC = () => {
 
         <p className="text-xs text-emerald-200/60 font-semibold mt-1">
 
-          Loading smart farming workspace...
+          {t('loadingWorkspaceText')}
 
         </p>
 

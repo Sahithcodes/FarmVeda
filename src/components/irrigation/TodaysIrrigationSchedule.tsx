@@ -107,16 +107,16 @@ export const TodaysIrrigationSchedule: React.FC<TodaysIrrigationScheduleProps> =
       {/* Today summary chips */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-[#10251F]/50 rounded-2xl p-4 border border-[#244D3F]/50">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Upcoming</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('taskUpcoming')}</p>
           <p className="text-2xl font-black text-[#F4B740] mt-1">{upcomingCount}</p>
         </div>
         <div className="bg-[#10251F]/50 rounded-2xl p-4 border border-[#244D3F]/50">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Active</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('activeWordLabel')}</p>
           <p className="text-2xl font-black text-[#15803d] mt-1">{activeCount}</p>
         </div>
         <div className="bg-[#10251F]/50 rounded-2xl p-4 border border-[#244D3F]/50">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Total Duration</p>
-          <p className="text-2xl font-black text-[#64D995] mt-1">{totalDuration} min</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('totalDurationLabel')}</p>
+          <p className="text-2xl font-black text-[#64D995] mt-1">{totalDuration} {t('minutesWordLabel')}</p>
         </div>
       </div>
 
@@ -125,7 +125,7 @@ export const TodaysIrrigationSchedule: React.FC<TodaysIrrigationScheduleProps> =
         {slots.length === 0 ? (
           <div className="bg-[#10251F] rounded-3xl p-10 sm:p-16 text-center border border-[#244D3F]">
             <Clock className="w-12 h-12 text-[#A9BDB1] mx-auto mb-4" />
-            <p className="text-sm text-[#A9BDB1]">No irrigation slots scheduled for today.</p>
+            <p className="text-sm text-[#A9BDB1]">{t('noIrrigationSlotsTodayText')}</p>
           </div>
         ) : (
           slots.map((slot) => {
@@ -139,7 +139,7 @@ export const TodaysIrrigationSchedule: React.FC<TodaysIrrigationScheduleProps> =
                 key={slot.id}
                 onClick={() => onPressSlot?.(slot)}
                 role="button"
-                aria-label={`Irrigation slot ${timeLabel} for ${slot.durationMinutes} minutes, ${slot.status}`}
+                aria-label={t('irrigationSlotAriaLabel', undefined, { time: timeLabel, minutes: slot.durationMinutes, status: t(style.labelKey) })}
                 className={`min-h-[80px] rounded-3xl p-4 sm:p-5 border transition-all active:scale-[0.98] cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${style.bg} ${style.border} ${
                   isActiveNow ? 'shadow-lg shadow-[#15803d]/20 ring-1 ring-[#15803d]' : ''
                 }`}
@@ -158,7 +158,7 @@ export const TodaysIrrigationSchedule: React.FC<TodaysIrrigationScheduleProps> =
                     </span>
                   </div>
                   <p className="text-[10px] font-bold text-[#A9BDB1] mt-1 sm:mt-0">
-                    {slot.durationMinutes} min
+                    {slot.durationMinutes} {t('minutesWordLabel')}
                   </p>
                 </div>
 
@@ -188,8 +188,9 @@ export const TodaysIrrigationSchedule: React.FC<TodaysIrrigationScheduleProps> =
         <div className="bg-[#15803d]/10 border border-[#15803d]/30 rounded-2xl p-3 flex items-start gap-2">
           <Droplets className="w-4 h-4 text-[#15803d] flex-shrink-0 mt-0.5" />
           <p className="text-xs text-[#15803d] font-bold leading-relaxed">
-            Irrigation active now — {activeSlot.time} for {activeSlot.durationMinutes} min
-            {activeSlot.fieldName ? ` on ${activeSlot.fieldName}` : ''}.
+            {activeSlot.fieldName
+              ? t('irrigationActiveNowFieldText', undefined, { time: activeSlot.time, minutes: activeSlot.durationMinutes, field: activeSlot.fieldName })
+              : t('irrigationActiveNowText', undefined, { time: activeSlot.time, minutes: activeSlot.durationMinutes })}
           </p>
         </div>
       )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/translations';
 import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard,
@@ -25,11 +26,11 @@ interface SidebarProps {
   onToggleCollapsed: () => void;
 }
 
-const GROUP_LABELS: Record<string, string> = {
-  today: 'Today',
-  field: 'Field',
-  understand: 'Understand',
-  account: 'Account',
+const GROUP_LABEL_KEYS: Record<string, TranslationKey> = {
+  today: 'today',
+  field: 'navGroupFieldLabel',
+  understand: 'navGroupUnderstandLabel',
+  account: 'navGroupAccountLabel',
 };
 
 const GROUPS = [
@@ -92,14 +93,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           onClick={onToggleCollapsed}
           className="p-1.5 rounded-xl text-white/80 hover:bg-white/20 hover:text-white transition-colors"
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? t('expandSidebarLabel') : t('collapseWordLabel')}
         >
           {collapsed ? (
             <ChevronRight className="w-5 h-5 text-[#A7F3D0]" />
           ) : (
             <div className="flex items-center gap-1 text-xs font-semibold text-white/80">
               <ChevronLeft className="w-4 h-4 text-[#A7F3D0]" />
-              <span className="fv-wrap">Collapse</span>
+              <span className="fv-wrap">{t('collapseWordLabel')}</span>
             </div>
           )}
         </button>
@@ -110,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {GROUPS.map((group) => (
           <div key={group.id} className="mb-2">
             {!collapsed && (
-              <span className="fv-group-label">{GROUP_LABELS[group.id]}</span>
+              <span className="fv-group-label">{t(GROUP_LABEL_KEYS[group.id])}</span>
             )}
             {group.items.map((id) => {
               const item = getItem(id);
@@ -166,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-center">
             <p className="text-[9px] font-semibold text-[#A7F3D0] flex items-center justify-center gap-1">
               <span className="w-1 h-1 rounded-full bg-[#64D995]" />
-              FarmVeda Local · IndexedDB Offline-First PWA
+              {t('sidebarLocalStatusText')}
             </p>
           </div>
         )}

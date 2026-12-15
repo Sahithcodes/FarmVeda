@@ -67,7 +67,7 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
     const f = e.target.files?.[0] || null;
     if (!f) return;
     if (!f.name.toLowerCase().endsWith('.csv')) {
-      alert(language === 'hi' ? 'कृपया CSV फ़ाइल अपलोड करें।' : language === 'kn' ? 'CSV ફાઈલ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ।' : 'Please upload a CSV file.');
+      alert(t('csvUploadError'));
       return;
     }
     setFile(f);
@@ -99,21 +99,21 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
     const errors: string[] = [];
 
     if (!row.field_name?.trim()) errors.push('Field name is required');
-    if (!row.crop_type?.trim()) errors.push('Crop type is required');
-    else if (!VALID_CROPS.includes(row.crop_type as CropType)) errors.push(`Invalid crop type: ${row.crop_type}`);
-    if (!row.soil_type?.trim()) errors.push('Soil type is required');
-    else if (!VALID_SOILS.includes(row.soil_type as SoilType)) errors.push(`Invalid soil type: ${row.soil_type}`);
+    if (!row.crop_type?.trim()) errors.push(t('cropRequiredError'));
+    else if (!VALID_CROPS.includes(row.crop_type as CropType)) errors.push(t('invalidCropTypeError', undefined, { value: row.crop_type }));
+    if (!row.soil_type?.trim()) errors.push(t('soilRequiredError'));
+    else if (!VALID_SOILS.includes(row.soil_type as SoilType)) errors.push(t('invalidSoilTypeError', undefined, { value: row.soil_type }));
 
     const areaNum = parseFloat(row.area!);
     if (!row.area || isNaN(areaNum) || areaNum <= 0) errors.push('Area must be a positive number');
 
     const unit = row.area_unit || 'Acres';
-    if (!VALID_UNITS.includes(unit as AreaUnit)) errors.push(`Invalid area unit: ${unit}`);
+    if (!VALID_UNITS.includes(unit as AreaUnit)) errors.push(t('invalidAreaUnitError', undefined, { value: unit }));
 
-    if (row.planting_date && isNaN(new Date(row.planting_date).getTime())) errors.push('Invalid planting date');
+    if (row.planting_date && isNaN(new Date(row.planting_date).getTime())) errors.push(t('invalidPlantingDateError'));
 
     if (row.irrigation_type && !VALID_IRRIGATION.includes(row.irrigation_type as IrrigationType)) {
-      errors.push(`Invalid irrigation type: ${row.irrigation_type}`);
+      errors.push(t('invalidIrrigationTypeError', undefined, { value: row.irrigation_type }));
     }
 
     if (row.flow_rate_lph !== '' && row.flow_rate_lph !== undefined) {
@@ -232,7 +232,7 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
       <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
         <div className="bg-[#10251F] rounded-3xl p-8 text-center border border-[#244D3F] text-[#F4F8F5] max-w-md animate-scale-in">
           <CheckCircle className="w-16 h-16 text-[#64D995] mx-auto mb-4" />
-          <h3 className="font-black text-lg text-[#F4F8F5] mb-2">Import Complete</h3>
+          <h3 className="font-black text-lg text-[#F4F8F5] mb-2">{t('importCompleteTitle')}</h3>
           <p className="text-xs text-[#A9BDB1] mb-6">{validCount} field(s) imported successfully.</p>
           <button
             onClick={onClose}
@@ -254,7 +254,7 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
               <FileText className="w-6 h-6 text-white" />
             </div>
             <div>
-                <h3 className="font-extrabold text-lg text-[#F4F8F5]">Import Fields from CSV</h3>
+                <h3 className="font-extrabold text-lg text-[#F4F8F5]">{t('importFieldsCsv')}</h3>
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-full text-[#A9BDB1] hover:text-[#F4F8F5] hover:bg-[#17332A] transition-colors cursor-pointer">
@@ -269,13 +269,13 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#244D3F] bg-[#17332A] text-xs text-[#A9BDB1] hover:text-[#64D995] hover:border-[#64D995] transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>Download CSV Template</span>
+            <span>{t('downloadCsvTemplate')}</span>
           </button>
         </div>
 
         {/* File upload */}
         <div className="mb-6 border border-[#244D3F]/50 rounded-2xl p-4 bg-[#17332A]">
-          <label className="block text-xs font-bold text-[#A9BDB1] mb-2">Select CSV File</label>
+          <label className="block text-xs font-bold text-[#A9BDB1] mb-2">{t('selectCsvFile')}</label>
           <input
             type="file"
             accept=".csv"
@@ -300,7 +300,7 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
                   onClick={() => setRows(rows.map(r => ({ ...r, valid: true })))}
                   className="px-2 py-1 rounded text-[10px] text-[#A9BDB1] hover:text-[#64D995] transition-colors cursor-pointer"
                 >
-                  {'Mark All Valid'}
+                  {t('markAllValidLabel')}
                 </button>
                 <button
                   onClick={() => { setFile(null); setRows([]); }}
@@ -316,12 +316,12 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
                 <thead>
                   <tr className="border-b border-[#244D3F]/60 bg-[#17332A]">
                     <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider w-8">#</th>
-                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Field Name</th>
-                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Crop</th>
-                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Soil</th>
-                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Area</th>
-                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Status</th>
-                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Actions</th>
+                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('fieldName')}</th>
+                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('cropWordLabel')}</th>
+                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('soilWordLabel')}</th>
+                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('areaWordLabel')}</th>
+                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('statusWordLabel')}</th>
+                    <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('actionsWordLabel')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -334,9 +334,9 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
                       <td className="py-2 text-[#A9BDB1]">{row.area}{row.area_unit || ' Acres'}</td>
                       <td className="py-2">
                         {row.valid ? (
-                          <span className="text-[10px] text-[#64D995] font-bold">Valid</span>
+                          <span className="text-[10px] text-[#64D995] font-bold">{t('validWordLabel')}</span>
                         ) : (
-                          <span className="text-[10px] text-[#E45B5B] font-bold">Invalid</span>
+                          <span className="text-[10px] text-[#E45B5B] font-bold">{t('invalidWordLabel')}</span>
                         )}
                       </td>
                       <td className="py-2">
@@ -345,9 +345,9 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
                             <button
                               onClick={() => toggleRowValidity(i)}
                               className="px-1.5 py-0.5 rounded text-[10px] text-[#64D995] border border-[#64D995]/30 hover:bg-[#64D995]/20 cursor-pointer"
-                              title="Force mark as valid"
+                              title={t('overrideLabel')}
                             >
-                              Override
+                              {t('overrideLabel')}
                             </button>
                           </div>
                         )}
@@ -365,9 +365,9 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
 
             {invalidCount > 0 && (
               <div className="bg-[#E45B5B]/10 border border-[#E45B5B]/30 rounded-xl p-3 mb-4">
-                <p className="text-xs text-[#E45B5B] font-bold mb-1">Invalid Rows</p>
+                <p className="text-xs text-[#E45B5B] font-bold mb-1">{t('invalidRowsTitle')}</p>
                 <p className="text-[10px] text-[#A9BDB1]">
-                  {invalidCount} row(s) have validation errors. Fix the CSV or use "Override" to force import.
+                  {t('rowsWithErrorsNote', undefined, { count: invalidCount })}
                 </p>
               </div>
             )}
@@ -397,7 +397,7 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
                 ) : (
                   <>
                     <Plus className="w-4 h-4 mr-1.5" />
-                    {'Import Valid Fields'}
+                    {t('importValidFieldsLabel')}
                   </>
                 )}
               </button>
@@ -408,9 +408,9 @@ export const CsvFieldImport: React.FC<CsvFieldImportProps> = ({
         {!file && rows.length === 0 && (
           <div className="text-center py-8">
             <FileText className="w-12 h-12 text-[#A9BDB1]/30 mx-auto mb-3" />
-            <p className="text-xs text-[#A9BDB1] mb-4">No file selected. Upload a CSV to begin.</p>
+            <p className="text-xs text-[#A9BDB1] mb-4">{t('noFileSelectedCsv')}</p>
             <div className="text-[10px] text-[#A9BDB1]/60 leading-relaxed max-w-sm mx-auto">
-              <p className="font-bold text-[#F4F8F5] mb-2">Expected CSV columns:</p>
+              <p className="font-bold text-[#F4F8F5] mb-2">{t('expectedColumnsLabel')}</p>
               field_name, crop_type, soil_type, area, area_unit, planting_date, irrigation_type, description, flow_rate_lph, latitude, longitude
             </div>
           </div>

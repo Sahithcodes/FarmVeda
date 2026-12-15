@@ -34,12 +34,12 @@ export const LoginForm: React.FC = () => {
     try {
       const res = await login(identifier, password, rememberMe);
       if (!res.success) {
-        setErrorMessage(res.error || 'Login failed. Please verify credentials.');
+        setErrorMessage(res.error || t('loginFailedText'));
       } else {
-        setSuccessMessage('Welcome to FarmVeda! Launching your farm dashboard...');
+        setSuccessMessage(t('welcomeToFarmvedaText'));
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred.');
+      setErrorMessage(err.message || t('unexpectedErrorText'));
     } finally {
       setLoading(false);
     }
@@ -88,7 +88,7 @@ export const LoginForm: React.FC = () => {
           </div>
         </div>
         <span className="text-xs font-semibold text-emerald-400 group-hover:underline">
-          Auto Fill
+          {t('autoFillLabel')}
         </span>
       </div>
 
@@ -159,7 +159,7 @@ export const LoginForm: React.FC = () => {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-emerald-300 transition-colors"
-              title={showPassword ? 'Hide password' : 'Show password'}
+              title={showPassword ? t('hidePasswordLabel') : t('showPasswordLabel')}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>

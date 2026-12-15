@@ -15,6 +15,7 @@ Delivery attempts are persisted in NotificationDelivery for observability.
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ from app.main import (
     Notification,
     NotificationDelivery,
     PushSubscription,
+    normalize_mobile_number,
     settings,
 )
 
@@ -101,48 +103,154 @@ def _deliver_web_push(subscription: PushSubscription, title: str, body: str, dat
 
 def _deliver_sms(title: str, body: str, to_number: str) -> DeliveryResult:
     if not to_number:
-        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SKIPPED, error="no destination number")
+        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SKIPPED, error="No mobile number on the user's profile.")
+    try:
+        to_number = normalize_mobile_number(to_number)
+    except ValueError as exc:
+        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_FAILED, error=f"Invalid mobile number: {exc}")
+    if not to_number:
+        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SKIPPED, error="No mobile number on the user's profile.")
     try:
         from twilio.base.exceptions import TwilioRestException  # type: ignore
         from twilio.rest import Client  # type: ignore
-    except Exception as exc:
+    except Exception as exc:  # package not installed
         return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SKIPPED, error=f"twilio not installed: {exc}")
     if not (settings.twilio_account_sid and settings.twilio_auth_token and settings.twilio_from_number):
-        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SKIPPED, error="twilio credentials not configured")
+        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SKIPPED, error="Twilio credentials not configured on the server (TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM_NUMBER).")
+    text = f"{title}\n{body}"
+    if len(text) > 160:
+        text = text[:157] + "..."
     try:
         client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
-        message = client.messages.create(body=f"{title}\n{body}", from_=settings.twilio_from_number, to=to_number)
-        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SENT, provider_message_id=message.sid)
+        message = client.messages.create(body=text, from_=settings.twilio_from_number, to=to_number)
+
+        # Check message status after sending
+        status = message.status
+        provider_id = message.sid
+
+        # Determine if status indicates success
+        if status in ("queued", "sent", "delivered"):
+            return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SENT, provider_message_id=provider_id)
+        elif status in ("failed", "undelivered"):
+            return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_FAILED, provider_message_id=provider_id, error=f"Twilio message status: {status}")
+        else:
+            # For other statuses (e.g., "sending", "accepted"), treat as sent but note the status
+            return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_SENT, provider_message_id=provider_id)
+
     except TwilioRestException as exc:
+        code = getattr(exc, "code", None)
+        msg = getattr(exc, "msg", None) or str(exc)
+        if code == 21608 or "unverified" in msg.lower():
+            hint = "Twilio trial account: this number is not verified. Verify it in the Twilio console, or upgrade the account to send to any number."
+        elif code in (21211, 21614):
+            hint = "Twilio rejected the destination number as invalid/not a mobile number. Check the number format (+91XXXXXXXXXX)."
+        elif code == 21610:
+            hint = "Recipient has unsubscribed from SMS (replied STOP). They must opt in again to receive alerts."
+        else:
+            hint = f"Twilio error {code}: {msg}" if code else msg
+        return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_FAILED, error=hint)
+    except Exception as exc:
         return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_FAILED, error=str(exc))
     except Exception as exc:
         return DeliveryResult(CHANNEL_SMS, DELIVERY_STATUS_FAILED, error=str(exc))
 
 
-# --- Channel: email (SendGrid) ---
+# --- Channel: email (SendGrid or SMTP) ---
 
 def _deliver_email(title: str, body: str, to_email: str) -> DeliveryResult:
     if not to_email:
-        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="no destination email")
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="No email address on the user's profile.")
+
+    provider = (getattr(settings, "email_provider", "sendgrid") or "sendgrid").lower()
+
+    if provider == "smtp":
+        return _deliver_email_smtp(title, body, to_email)
+    else:
+        return _deliver_email_sendgrid(title, body, to_email)
+
+
+def _deliver_email_sendgrid(title: str, body: str, to_email: str) -> DeliveryResult:
     try:
         from sendgrid import SendGridAPIClient  # type: ignore
         from sendgrid.helpers.mail import Mail  # type: ignore
-    except Exception as exc:
+    except Exception as exc:  # package not installed
         return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error=f"sendgrid not installed: {exc}")
     if not settings.sendgrid_api_key:
-        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="sendgrid api key not configured")
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="SendGrid API key not configured on the server (SENDGRID_API_KEY).")
+    if not settings.sendgrid_from_email:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="SendGrid sender not configured on the server (SENDGRID_FROM_EMAIL).")
+    subject = html.unescape(title)
+    plain_text = f"{subject}\n\n{html.unescape(body)}"
+    html_body = "<p>" + html.escape(html.unescape(body)).replace("\n", "<br>") + "</p>"
     try:
         mail = Mail(
             from_email=(settings.sendgrid_from_email, settings.sendgrid_from_name),
             to_emails=to_email,
-            subject=title,
-            html_content=f"<p>{body}</p>",
+            subject=subject,
+            plain_text_content=plain_text,
+            html_content=html_body,
         )
         sg = SendGridAPIClient(settings.sendgrid_api_key)
         resp = sg.send(mail)
-        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SENT, provider_message_id=str(getattr(resp, "status_code", "")))
+        status_code = getattr(resp, "status_code", None)
+        if status_code and int(status_code) >= 400:
+            if int(status_code) == 403:
+                return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="SendGrid rejected the sender (HTTP 403): verify SENDGRID_FROM_EMAIL in SendGrid via Single Sender Verification or domain authentication.")
+            return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error=f"SendGrid returned HTTP {status_code}.")
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SENT, provider_message_id=str(status_code or ""))
     except Exception as exc:
-        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error=str(exc))
+        text = str(exc)
+        if "403" in text or "Forbidden" in text:
+            return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="SendGrid rejected the sender (HTTP 403): verify SENDGRID_FROM_EMAIL in SendGrid via Single Sender Verification or domain authentication.")
+        if "401" in text or "Unauthorized" in text:
+            return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="SendGrid rejected the API key (HTTP 401): check SENDGRID_API_KEY.")
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error=text)
+
+
+def _deliver_email_smtp(title: str, body: str, to_email: str) -> DeliveryResult:
+    import smtplib
+    from email.mime.text import MIMEText
+    from email.mime.multipart import MIMEMultipart
+
+    if not settings.smtp_host:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="SMTP host not configured on the server (SMTP_HOST).")
+    if not settings.smtp_user:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="SMTP username not configured on the server (SMTP_USER).")
+    if not settings.smtp_password:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="SMTP password not configured on the server (SMTP_PASSWORD).")
+    if not settings.smtp_from:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SKIPPED, error="SMTP sender not configured on the server (SMTP_FROM).")
+
+    subject = html.unescape(title)
+    plain_text = f"{subject}\n\n{html.unescape(body)}"
+    html_body = "<p>" + html.escape(html.unescape(body)).replace("\n", "<br>") + "</p>"
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = subject
+        from_name = settings.smtp_from_name or "FarmVeda"
+        msg["From"] = f"{from_name} <{settings.smtp_from}>"
+        msg["To"] = to_email
+        msg.attach(MIMEText(plain_text, "plain"))
+        msg.attach(MIMEText(html_body, "html"))
+
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
+            server.starttls()
+            server.login(settings.smtp_user, settings.smtp_password)
+            server.send_message(msg)
+
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_SENT)
+    except smtplib.SMTPAuthenticationError:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="SMTP authentication failed: check SMTP_USER and SMTP_PASSWORD.")
+    except smtplib.SMTPConnectError:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="Could not connect to SMTP server: check SMTP_HOST and SMTP_PORT.")
+    except smtplib.SMTPRecipientsRefused:
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="Recipient email address was refused by SMTP server.")
+    except Exception as exc:
+        text = str(exc)
+        if "403" in text or "Forbidden" in text:
+            return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error="SMTP server rejected the sender: verify SMTP_FROM is authorized.")
+        return DeliveryResult(CHANNEL_EMAIL, DELIVERY_STATUS_FAILED, error=text)
 
 
 def _delivery_channels_for(prefs: Optional[Any]) -> list[str]:

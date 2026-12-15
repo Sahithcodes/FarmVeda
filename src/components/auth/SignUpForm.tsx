@@ -20,13 +20,21 @@ import {
 } from 'lucide-react';
 
 const PRESET_AVATARS = [
-  { id: 'rice-farmer', label: '🌾 Paddy Cultivator', icon: '🌾' },
-  { id: 'polyhouse-grower', label: '🍅 Polyhouse Grower', icon: '🍅' },
-  { id: 'tractor-specialist', label: '🚜 Mechanized Farming', icon: '🚜' },
-  { id: 'organic-grower', label: '🌿 Organic Planter', icon: '🌿' },
-  { id: 'smart-tech', label: '📡 Smart Agronomist', icon: '📡' },
-  { id: 'orchard-owner', label: '🍎 Orchard Manager', icon: '🍎' },
-];
+  { id: 'rice-farmer', labelKey: 'avatarPaddyLabel', icon: '🌾' },
+  { id: 'polyhouse-grower', labelKey: 'avatarPolyhouseLabel', icon: '🍅' },
+  { id: 'tractor-specialist', labelKey: 'avatarTractorLabel', icon: '🚜' },
+  { id: 'organic-grower', labelKey: 'avatarOrganicLabel', icon: '🌿' },
+  { id: 'smart-tech', labelKey: 'avatarSmartLabel', icon: '📡' },
+  { id: 'orchard-owner', labelKey: 'avatarOrchardLabel', icon: '🍎' },
+] as const;
+
+const DESIGNATION_LABEL_KEYS: Record<string, 'designationOwnerLabel' | 'designationSmallholderLabel' | 'designationCommercialLabel' | 'designationOrganicLabel' | 'designationAgronomistLabel'> = {
+  'Farm Owner & Manager': 'designationOwnerLabel',
+  'Smallholder Farmer': 'designationSmallholderLabel',
+  'Commercial Cultivator': 'designationCommercialLabel',
+  'Organic Grower': 'designationOrganicLabel',
+  'Agriculturalist / Agronomist': 'designationAgronomistLabel',
+};
 
 const DESIGNATIONS: FarmerDesignation[] = [
   'Farm Owner & Manager',
@@ -87,11 +95,11 @@ export const SignUpForm: React.FC = () => {
       });
 
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to create account.');
+        setErrorMessage(res.error || t('failedCreateAccountText'));
       }
       // If success, AuthContext sets currentUser and logs in, redirecting to onboarding
     } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred.');
+      setErrorMessage(err.message || t('unexpectedErrorText'));
     } finally {
       setLoading(false);
     }
@@ -195,7 +203,7 @@ export const SignUpForm: React.FC = () => {
                 required
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                placeholder="State (e.g. Karnataka)"
+                placeholder={t('stateExamplePlaceholder')}
                 className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-white/5 border border-emerald-500/30 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-emerald-400"
               />
             </div>
@@ -214,7 +222,7 @@ export const SignUpForm: React.FC = () => {
                 required
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                placeholder="District (e.g. Mandya)"
+                placeholder={t('districtExamplePlaceholder')}
                 className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-white/5 border border-emerald-500/30 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-emerald-400"
               />
             </div>
@@ -238,7 +246,7 @@ export const SignUpForm: React.FC = () => {
               >
                 {DESIGNATIONS.map((desig) => (
                   <option key={desig} value={desig}>
-                    {desig}
+                    {t(DESIGNATION_LABEL_KEYS[desig] || 'designationOwnerLabel')}
                   </option>
                 ))}
               </select>
@@ -284,7 +292,7 @@ export const SignUpForm: React.FC = () => {
                     ? 'bg-emerald-500/40 border-2 border-emerald-400 scale-105 shadow-md shadow-emerald-950/60'
                     : 'bg-white/5 border border-white/10 hover:bg-white/10'
                 }`}
-                title={av.label}
+                title={t(av.labelKey)}
               >
                 <span>{av.icon}</span>
               </button>
@@ -307,7 +315,7 @@ export const SignUpForm: React.FC = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 8 chars"
+                placeholder={t('min8CharsPlaceholder')}
                 className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white/5 border border-emerald-500/30 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-emerald-400"
               />
               <button
@@ -365,7 +373,13 @@ export const SignUpForm: React.FC = () => {
                     : 'text-emerald-400'
                 }`}
               >
-                {pwdValidation.strengthLabel}
+                {pwdValidation.score <= 0
+                  ? t('passwordTooWeakLabel')
+                  : pwdValidation.score === 1
+                  ? t('passwordWeakLabel')
+                  : pwdValidation.score <= 3
+                  ? t('passwordMediumLabel')
+                  : t('passwordStrongLabel')}
               </span>
             </div>
             {/* Visual Strength Progress Bar */}
@@ -388,21 +402,21 @@ export const SignUpForm: React.FC = () => {
                   pwdValidation.hasMinLength ? 'text-emerald-400' : 'text-gray-400'
                 }`}
               >
-                <Check className="w-3 h-3" /> 8+ Chars
+                <Check className="w-3 h-3" /> {t('pwdChars8Label')}
               </span>
               <span
                 className={`flex items-center gap-1 ${
                   pwdValidation.hasUpperCase ? 'text-emerald-400' : 'text-gray-400'
                 }`}
               >
-                <Check className="w-3 h-3" /> 1 Uppercase
+                <Check className="w-3 h-3" /> {t('pwdOneUppercaseLabel')}
               </span>
               <span
                 className={`flex items-center gap-1 ${
                   pwdValidation.hasNumber ? 'text-emerald-400' : 'text-gray-400'
                 }`}
               >
-                <Check className="w-3 h-3" /> 1 Number
+                <Check className="w-3 h-3" /> {t('pwdOneNumberLabel')}
               </span>
             </div>
           </div>

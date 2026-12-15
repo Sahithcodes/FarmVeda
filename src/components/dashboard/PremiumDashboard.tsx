@@ -86,7 +86,7 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
   onOpenAssistant,
   backendMode = false,
 }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const { currentUser } = useAuth();
   const [selectedMapFieldId, setSelectedMapFieldId] = useState<string | null>(selectedFieldId);
   const [mapView, setMapView] = useState<'farm' | 'field' | 'detail'>('farm');
@@ -211,7 +211,7 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
           {mapClickCoords && (
             <div className="absolute top-4 left-4 z-50 bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-[#d9ddd4] min-w-[200px]">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">Pick Location</span>
+                <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">{t('pickLocationLabel')}</span>
                 <button
                   onClick={() => setMapClickCoords(null)}
                   className="p-1 rounded hover:bg-[#e4ebe1] text-[#917953]"
@@ -221,11 +221,11 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs text-[#5e6a57]">
-                  <span>Latitude</span>
+                  <span>{t('latitudeLabel')}</span>
                   <span className="font-mono text-[#1f2a1c] font-bold">{mapClickCoords.lat.toFixed(6)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#5e6a57]">
-                  <span>Longitude</span>
+                  <span>{t('longitudeLabel')}</span>
                   <span className="font-mono text-[#1f2a1c] font-bold">{mapClickCoords.lng.toFixed(6)}</span>
                 </div>
                 <button
@@ -235,7 +235,7 @@ export const PremiumDashboard: React.FC<PremiumDashboardProps> = ({
                   }}
                   className="w-full py-2 px-3 rounded-lg text-xs font-bold text-[#347b4c] bg-[#e8f3ec] border border-[#347b4c]/20 hover:bg-[#347b4c] hover:text-white transition-colors cursor-pointer"
                 >
-                  Use These Coordinates
+                  {t('useTheseCoordinatesLabel')}
                 </button>
               </div>
             </div>

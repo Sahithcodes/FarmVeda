@@ -16,7 +16,7 @@ export const FloatingMicButton: React.FC<FloatingMicButtonProps> = ({
   return (
     <button
       onClick={onClick}
-      aria-label="Open Survam AI Voice Assistant"
+      aria-label={t('openAssistantLabel')}
       className={`fixed right-5 bottom-20 md:bottom-8 z-40 group flex items-center justify-center rounded-full p-4 text-white shadow-2xl transition-all duration-300 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2E8B57] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
         isListening
           ? 'bg-[#E45B5B] ring-4 ring-[#E45B5B]/40 scale-105 shadow-[0_0_25px_rgba(228,91,91,0.5)]'
@@ -36,7 +36,7 @@ export const FloatingMicButton: React.FC<FloatingMicButtonProps> = ({
       {/* Floating Pill Label for Desktop */}
       <span className="hidden lg:group-hover:flex items-center gap-1.5 absolute right-full mr-3.5 bg-[#10251F] text-[#F4F8F5] font-extrabold text-xs px-3.5 py-1.5 rounded-xl shadow-2xl border border-[#244D3F] pointer-events-none whitespace-nowrap">
         <span>{t('aiAssistantName')}</span>
-        <span className="text-[#F4B740]">• Voice</span>
+        <span className="text-[#F4B740]">• {t('voiceWordLabel')}</span>
       </span>
     </button>
   );

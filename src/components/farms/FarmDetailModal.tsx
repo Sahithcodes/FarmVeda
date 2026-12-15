@@ -58,7 +58,7 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
                   {farm.name || farm.farmName}
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F4B740] text-[#0B1713]">
-                  {farm.totalArea} {farm.areaUnit || 'Acres'}
+                  {farm.totalArea} {farm.areaUnit || t('acresWordLabel')}
                 </span>
               </div>
               <p className="text-xs text-[#A9BDB1] font-medium mt-0.5">
@@ -121,7 +121,7 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
               </span>
               <span className="text-sm font-extrabold text-[#64D995] mt-2 block flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#64D995]" />
-                <span>Operational</span>
+                <span>{t('operationalLabel')}</span>
               </span>
             </div>
           </div>
@@ -129,7 +129,7 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
           {/* Farm Information Details */}
           <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F]">
             <h4 className="font-extrabold text-sm text-[#F4F8F5] uppercase tracking-wider mb-3">
-              Farm Information & Ownership
+              {t('farmInfoOwnershipTitle')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
@@ -141,13 +141,13 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
               <div>
                 <span className="text-[#A9BDB1] font-semibold block">{t('contactNumber')}</span>
                 <span className="font-extrabold text-[#F4F8F5] text-sm mt-0.5 block">
-                  {farm.contactNumber || 'Not provided'}
+                  {farm.contactNumber || t('notProvidedLabel')}
                 </span>
               </div>
               <div>
                 <span className="text-[#A9BDB1] font-semibold block">{t('totalFarmArea')}</span>
                 <span className="font-extrabold text-[#F4F8F5] text-sm mt-0.5 block">
-                  {farm.totalArea} {farm.areaUnit || 'Acres'}
+                  {farm.totalArea} {farm.areaUnit || t('acresWordLabel')}
                 </span>
               </div>
               <div>
@@ -215,7 +215,7 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
                       </div>
 
                       <span className="text-xs font-black text-[#64D995]">
-                        {field.areaAcres ?? field.fieldArea ?? 1} {farm.areaUnit || 'Acres'}
+                        {field.areaAcres ?? field.fieldArea ?? 1} {farm.areaUnit || t('acresWordLabel')}
                       </span>
                     </div>
 
@@ -226,7 +226,7 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
                       </div>
                       <div>
                         <span className="text-[#A9BDB1] block">{t('sensorCount')}:</span>
-                        <span className="font-bold text-[#64D995]">{fieldSensors.length} Nodes</span>
+                        <span className="font-bold text-[#64D995]">{t('nodesCountLabel', undefined, { n: fieldSensors.length })}</span>
                       </div>
                     </div>
 
@@ -245,11 +245,11 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
           <div>
             <h4 className="font-black text-base text-[#F4F8F5] flex items-center gap-2 mb-3">
               <Radio className="w-5 h-5 text-[#64D995]" />
-              <span>Registered Sensor Nodes ({farmSensors.length})</span>
+              <span>{t('registeredSensorNodesTitle', undefined, { n: farmSensors.length })}</span>
             </h4>
 
             {farmSensors.length === 0 ? (
-              <p className="text-xs text-[#A9BDB1] italic">No sensors registered for this farm yet.</p>
+              <p className="text-xs text-[#A9BDB1] italic">{t('noSensorsForFarmText')}</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {farmSensors.map((s) => {
@@ -277,13 +277,13 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
                           </span>
                         </div>
                         <p className="text-xs text-[#A9BDB1] mt-0.5 font-medium">
-                          {s.sensorType || 'Soil Moisture Sensor'} • Field: {assignedField?.name || 'Unassigned'}
+                          {t('sensorFieldLineText', undefined, { type: s.sensorType || 'Soil Moisture Sensor', field: assignedField?.name || t('unassignedLabel') })}
                         </p>
                       </div>
 
                       <div className="text-right">
                         <span className="text-xs font-bold text-[#64D995]">
-                          {s.batteryLevel}% bat
+                          {t('batteryPercentLabel', undefined, { n: s.batteryLevel })}
                         </span>
                       </div>
                     </div>
@@ -300,7 +300,7 @@ export const FarmDetailModal: React.FC<FarmDetailModalProps> = ({
             onClick={onClose}
             className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] hover:from-[#359d63] hover:to-[#247c4b] text-white font-extrabold text-xs sm:text-sm shadow-md transition-colors cursor-pointer"
           >
-            Close
+            {t('closeWordLabel')}
           </button>
         </div>
       </div>

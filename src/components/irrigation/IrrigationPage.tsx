@@ -286,7 +286,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
           <Droplets className="w-7 h-7 text-[#64D995]" />
         </div>
         <h3 className="font-black text-[#F4F8F5]">{t('irrigationTitle')}</h3>
-        <p className="text-xs text-[#A9BDB1] mt-1">Loading irrigation recommendations…</p>
+        <p className="text-xs text-[#A9BDB1] mt-1">{t('loadingRecommendations')}</p>
       </div>
     );
   }
@@ -361,7 +361,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
           <button
             onClick={() => setRefreshKey((k) => k + 1)}
             className="p-1.5 rounded-xl text-[#A9BDB1] hover:text-[#64D995] hover:bg-[#17332A] transition-colors"
-            title="Refresh"
+            title={t('refreshLabel')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -422,37 +422,37 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
           <>
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Current Soil Moisture</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('metricSoilMoisture')}</p>
                 <p className="text-2xl font-black text-[#64D995] mt-1">{formatPercent(fieldDetail?.current_moisture ?? null)}</p>
               </div>
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Irrigation Probability</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('chanceNeededLabel')}</p>
                 <p className="text-2xl font-black text-[#F4B740] mt-1">
                   {fieldDetail?.probability != null ? `${(fieldDetail.probability * 100).toFixed(0)}%` : '—'}
                 </p>
-                <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Probability of irrigation within 6 hours — not a certainty.</p>
+                <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('irrigationProbabilityNote')}</p>
               </div>
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Predicted Duration</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('wateringTimeLabel')}</p>
                 <p className="text-2xl font-black text-[#64D995] mt-1">{formatMinutes(schedule?.predicted_irrigation_minutes ?? fieldDetail?.suggested_minutes ?? null)}</p>
-                <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Advisory estimate only.</p>
+                <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('advisoryEstimateOnly')}</p>
               </div>
               {schedule?.water_volume_liters != null && schedule.water_volume_liters > 0 && (
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Estimated Water Volume</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('estimatedWaterVolume')}</p>
                   <p className="text-2xl font-black text-[#64D995] mt-1">{schedule.water_volume_liters.toFixed(0)} litres</p>
-                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Based on configured flow rate × duration.</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('basedOnFlowRate')}</p>
                 </div>
               )}
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Decision Source</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('recSourceTitle')}</p>
                 <p className="text-sm font-black text-[#64D995] mt-1 capitalize">
                   {schedule?.recommendation_source ?? fieldDetail?.fallback_method ?? '—'}
                 </p>
               </div>
               {fieldDetail?.growth_stage && (
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Growth Stage</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('cropGrowthStage')}</p>
                   <p className="text-2xl font-black text-[#64D995] mt-1 capitalize">
                     {fieldDetail.growth_stage}
                   </p>
@@ -461,23 +461,23 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
               {/* Water depth, volume, pump runtime */}
               {fieldDetail?.water_depth_mm != null && fieldDetail.water_depth_mm > 0 && (
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Water Depth</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('waterDepthLabel')}</p>
                   <p className="text-2xl font-black text-[#64D995] mt-1">{fieldDetail.water_depth_mm} mm</p>
-                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Depth to reach field capacity.</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('depthToCapacityNote')}</p>
                 </div>
               )}
               {fieldDetail?.water_volume_liters != null && fieldDetail.water_volume_liters > 0 && (
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Water Volume</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('waterVolumeLabel')}</p>
                   <p className="text-2xl font-black text-[#64D995] mt-1">{fieldDetail.water_volume_liters.toFixed(0)} L</p>
-                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Volume = depth × area in m².</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('volumeFormulaNote')}</p>
                 </div>
               )}
               {fieldDetail?.pump_runtime_minutes != null && fieldDetail.pump_runtime_minutes > 0 && (
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Pump Runtime</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('pumpRuntimeLabel')}</p>
                   <p className="text-2xl font-black text-[#64D995] mt-1">{Math.round(fieldDetail.pump_runtime_minutes)} min</p>
-                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Volume ÷ flow rate (L/h ÷ 60).</p>
+                  <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('pumpRuntimeFormulaNote')}</p>
                 </div>
               )}
             </div>
@@ -488,7 +488,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold text-[#F4F8F5] flex items-center gap-2">
                     <Droplets className="w-4 h-4 text-[#64D995]" />
-                    Available-Water Bar
+                    {t('availableWaterBarTitle')}
                   </h4>
                   <span className="text-[10px] text-[#A9BDB1] font-medium">
                     {fieldDetail.available_water_pct != null ? `${fieldDetail.available_water_pct.toFixed(0)}% available` : '—'}
@@ -509,12 +509,12 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                   />
                 </div>
                 <div className="flex justify-between text-[10px] text-[#A9BDB1] mb-3">
-                  <span>Wilting Point: {fieldDetail.wilting_point}%</span>
-                  <span>Current: {fieldDetail.current_moisture.toFixed(1)}%</span>
-                  <span>Field Capacity: {fieldDetail.field_capacity}%</span>
+                  <span>{t('wiltingPointLabel')}: {fieldDetail.wilting_point}%</span>
+                  <span>{t('currentWordLabel')}: {fieldDetail.current_moisture.toFixed(1)}%</span>
+                  <span>{t('fieldCapacityLabel')}: {fieldDetail.field_capacity}%</span>
                 </div>
                 <p className="text-[10px] text-[#A9BDB1]/70 leading-relaxed">
-                  Available water = (current − wilting point) ÷ (field capacity − wilting point) × 100. Below 30% indicates irrigation is needed.
+                  {t('availableWaterFormulaNote')}
                 </p>
               </div>
             )}
@@ -526,19 +526,19 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                   <decisionInfo.icon className="w-6 h-6" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#A9BDB1] mb-1">Irrigation Decision</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#A9BDB1] mb-1">{t('irrigationDecisionTitle')}</p>
                   <h3 className="text-xl font-black text-[#F4F8F5]">{decisionInfo.label}</h3>
                   {fieldDetail?.safety_override && (
                     <p className="text-xs text-[#E45B5B] font-bold mt-1 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" /> Safety override: soil moisture below crop threshold — irrigation recommended regardless of ML prediction.
+                      <AlertCircle className="w-3 h-3" /> {t('safetyOverridePageText')}
                     </p>
                   )}
                 </div>
               </div>
               <p className="text-xs text-[#A9BDB1] leading-relaxed mb-4">
-                <span className="font-bold text-[#F4F8F5]">Basis:</span> {fieldDetail?.status === 'no_recent_data'
-                  ? 'No recent soil moisture data (older than 24 hours). Recommendation cannot be generated.'
-                  : fieldDetail?.reasons?.[0] || 'ML-based assessment of current soil moisture, trend, weather, and irrigation history.'}
+                <span className="font-bold text-[#F4F8F5]">{t('basisLabel')}</span> {fieldDetail?.status === 'no_recent_data'
+                  ? t('noRecentMoistureBasisText')
+                  : fieldDetail?.reasons?.[0] || t('mlBasisDefaultText')}
               </p>
 
               {/* Schedule slots */}
@@ -546,7 +546,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                 <div className="mt-5">
                   <h4 className="text-xs font-bold text-[#F4F8F5] mb-2 flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-[#64D995]" />
-                    Suggested Irrigation Time Slots
+                    {t('suggestedTimeSlots')}
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {schedule.schedules.map((slot, i) => (
@@ -565,7 +565,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
               {schedule?.warnings && schedule.warnings.length > 0 && (
                 <div className="mt-5 bg-[#E45B5B]/10 border border-[#E45B5B]/30 rounded-2xl p-4">
                   <h4 className="text-xs font-bold text-[#E45B5B] flex items-center gap-1 mb-2">
-                    <AlertCircle className="w-3 h-3" /> Data-Quality Warnings
+                    <AlertCircle className="w-3 h-3" /> {t('dataQualityWarnings')}
                   </h4>
                   <ul className="text-xs text-[#A9BDB1] space-y-1 list-disc pl-5">
                     {schedule.warnings.map((w, i) => <li key={i}>{w}</li>)}
@@ -582,7 +582,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <h4 className="text-xs font-bold text-[#F4F8F5] flex items-center gap-2">
                   <Database className="w-4 h-4 text-[#64D995]" />
-                  Schedule Optimizer — Time-Slotted Irrigation Plan
+                  {t('scheduleOptimizerTitle')}
                 </h4>
                 <button
                   onClick={handleOptimize}
@@ -591,11 +591,11 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                 >
                   {optimizing ? (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Optimizing…
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" /> {t('optimizingLabel')}
                     </>
                   ) : (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5" /> Optimize Schedule
+                      <RefreshCw className="w-3.5 h-3.5" /> {t('optimizeScheduleBtn')}
                     </>
                   )}
                 </button>
@@ -603,10 +603,10 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
 
               {/* Constraint controls */}
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F] mb-4">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-3">Optimization Constraints</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-3">{t('optimizationConstraints')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] text-[#A9BDB1]/70">Max session (min)</label>
+                    <label className="text-[10px] text-[#A9BDB1]/70">{t('maxSessionLabel')}</label>
                     <input
                       type="number"
                       value={constraints.max_session_minutes}
@@ -615,7 +615,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] text-[#A9BDB1]/70">Buffer (min)</label>
+                    <label className="text-[10px] text-[#A9BDB1]/70">{t('bufferLabel')}</label>
                     <input
                       type="number"
                       value={constraints.buffer_minutes}
@@ -624,7 +624,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] text-[#A9BDB1]/70">Water budget (L)</label>
+                    <label className="text-[10px] text-[#A9BDB1]/70">{t('waterBudgetLabel')}</label>
                     <input
                       type="number"
                       value={constraints.daily_water_budget_liters ?? ""}
@@ -633,7 +633,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] text-[#A9BDB1]/70">Lookahead (h)</label>
+                    <label className="text-[10px] text-[#A9BDB1]/70">{t('lookaheadLabel')}</label>
                     <input
                       type="number"
                       value={constraints.max_lookahead_hours}
@@ -649,13 +649,13 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                     onChange={(e) => setConstraints({...constraints, prefer_early_windows: e.target.checked})}
                     className="rounded text-[#64D995] bg-[#0B1713] border-[#244D3F] focus:ring-[#64D995]"
                   />
-                  <label className="text-[10px] text-[#A9BDB1]">Prefer early-morning windows (less evaporation)</label>
+                  <label className="text-[10px] text-[#A9BDB1]">{t('preferEarlyMorning')}</label>
                 </div>
               </div>
 
               {!schedule?.irrigation_required_within_6h && (
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-xs text-[#A9BDB1]">ML model does not predict irrigation is required within 6 hours. Optimization produces no slots.</p>
+                  <p className="text-xs text-[#A9BDB1]">{t('noSlotsMlNote')}</p>
                 </div>
               )}
 
@@ -671,7 +671,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                     )}
                     {optimizedSchedule.warnings && optimizedSchedule.warnings.length > 0 && (
                       <div className="mt-2 bg-[#E45B5B]/10 border border-[#E45B5B]/30 rounded-xl p-2">
-                        <p className="text-[10px] text-[#E45B5B] font-bold mb-1">Warnings</p>
+                        <p className="text-[10px] text-[#E45B5B] font-bold mb-1">{t('warningsWordLabel')}</p>
                         <ul className="text-[10px] text-[#A9BDB1] list-disc pl-3 space-y-0.5">
                           {optimizedSchedule.warnings.map((w, i) => <li key={i}>{w}</li>)}
                         </ul>
@@ -681,11 +681,11 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
 
                   {/* Selected plan slots */}
                   <div className="mb-4">
-                    <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">Selected Plan — Time Slots</p>
+                    <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">{t('selectedPlanTitle')}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {optimizedSchedule.schedules.map((slot, i) => (
                         <div key={i} className="rounded-xl p-3 border border-[#244D3F] bg-[#0B1713]/40">
-                          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Slot {i + 1}</p>
+                        <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('slotWordLabel', undefined, { n: i + 1 })}</p>
                           <p className="text-[#F4F8F5] font-black text-sm">{formatDateTime(slot.start_at)}</p>
                           <p className="text-[10px] text-[#64D995] font-bold mt-1">{slot.duration_minutes} min</p>
                           {slot.water_volume_liters != null && (
@@ -696,7 +696,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                         </div>
                       ))}
                       {optimizedSchedule.schedules.length === 0 && (
-                        <p className="text-xs text-[#A9BDB1]">No suitable time slots found within constraints.</p>
+                        <p className="text-xs text-[#A9BDB1]">{t('noSuitableSlots')}</p>
                       )}
                     </div>
                   </div>
@@ -704,17 +704,17 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                   {/* Candidate plans comparison */}
                   {optimizedSchedule.candidate_plans && optimizedSchedule.candidate_plans.length > 1 && (
                     <div className="mt-4">
-                      <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">Candidate Plans</p>
+                      <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">{t('candidatePlansTitle')}</p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-[10px] border-collapse">
                           <thead>
                             <tr className="border-b border-[#244D3F]/60">
-                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Strategy</th>
-                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Score</th>
-                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Duration</th>
-                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Water (L)</th>
-                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Slots</th>
-                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Note</th>
+                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('strategyLabel')}</th>
+                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('scoreLabel')}</th>
+                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('durationWordLabel')}</th>
+                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('waterLitresLabel')}</th>
+                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('slotsWordLabel')}</th>
+                              <th className="pb-2 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('noteWordLabel')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -741,10 +741,10 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
             <div className="mb-6">
               <h4 className="text-xs font-bold text-[#F4F8F5] mb-3 flex items-center gap-2">
                 <Database className="w-4 h-4 text-[#64D995]" />
-                Persisted Irrigation Schedules
+                {t('persistedSchedulesTitle')}
               </h4>
               {persistedSchedules.length === 0 ? (
-                <p className="text-xs text-[#A9BDB1]">No persisted schedules for this field yet.</p>
+                <p className="text-xs text-[#A9BDB1]">{t('noPersistedSchedules')}</p>
               ) : (
                 <div className="space-y-2">
                   {persistedSchedules.map((s) => (
@@ -769,7 +769,7 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
                               disabled={actionLoading === s.id}
                               className="min-h-[44px] px-3 py-1.5 rounded-xl text-[10px] font-bold text-[#A9BDB1] border border-[#A9BDB1]/40 hover:bg-[#1D4033] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9BDB1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1713]"
                             >
-                              Cancel
+                              {t('cancel')}
                             </button>
                           </>
                         ) : (
@@ -786,10 +786,10 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
             <div className="mt-8 border-t border-[#244D3F]/60 pt-6">
               <h4 className="text-xs font-bold text-[#F4F8F5] mb-3 flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#64D995]" />
-                Irrigation History
+                {t('irrigationHistoryLabel')}
               </h4>
               {history.length === 0 ? (
-                <p className="text-xs text-[#A9BDB1]">No completed irrigation events recorded for this field.</p>
+                <p className="text-xs text-[#A9BDB1]">{t('noIrrigationEvents')}</p>
               ) : (
                 <div className="space-y-2">
                   {history.slice(0, 10).map((e) => (
@@ -821,8 +821,8 @@ export const IrrigationPage: React.FC<IrrigationPageProps> = ({
         <div className="flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 text-[#F4B740] flex-shrink-0 mt-0.5" />
           <p className="text-[#A9BDB1] leading-relaxed">
-            <span className="font-bold text-[#F4B740] uppercase tracking-wider">Advisory Only.</span>
-            Recommendations help plan watering. This application does not start, stop, or automate a physical pump. Water volume in litres is shown only when real equipment flow-rate data exists; predicted duration is an ML estimate, not actual usage.
+            <span className="font-bold text-[#F4B740] uppercase tracking-wider">{t('advisoryOnlyLabel')}.</span>
+            {t('advisoryPageFooter')}
           </p>
         </div>
       </div>

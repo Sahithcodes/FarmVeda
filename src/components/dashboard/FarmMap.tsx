@@ -11,6 +11,7 @@ import {
 import 'leaflet/dist/leaflet.css';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { Farm, Field, Sensor, SensorReading as BaseSensorReading } from '../../types';
+import { MAP_TILES, type MapTileStyle } from '../../config/mapTiles';
 import {
   MapPin,
   Droplets,
@@ -72,17 +73,9 @@ interface FarmMapProps {
   onMapClick?: (lat: number, lng: number) => void;
 }
 
-// MapTiler configuration (same pattern as DashboardView.tsx)
-const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY ?? '';
-const MAPTILER_STREET_URL = `https://api.maptiler.com/maps/streets/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
-const MAPTILER_SATELLITE_URL = `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
-const MAPTILER_ATTRIBUTION =
-  '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">© MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>';
-
 const DEFAULT_CENTER: [number, number] = [20.5937, 78.9629]; // India centre
 const ZOOM_FARM = 15;
 const ZOOM_ALL = 6;
-const MAX_ZOOM = 18;
 
 const TARGET_LOW = 45;
 const TARGET_HIGH = 75;
@@ -211,6 +204,8 @@ export const FarmMap: React.FC<FarmMapProps> = ({
     return [...new Set(filteredFields.map((f) => f.cropType))].filter(Boolean);
   }, [filteredFields]);
 
+  const [tileLoadFailed, setTileLoadFailed] = useState(false);
+
   const farmCoords: [number, number] | null =
     activeFarm?.latitude != null && activeFarm?.longitude != null
       ? [activeFarm.latitude, activeFarm.longitude]
@@ -220,17 +215,14 @@ export const FarmMap: React.FC<FarmMapProps> = ({
 
   const mapKey = `${farmCoords?.join(',') ?? 'default'}-${mapTiles}`;
 
-  const hasMapKey = MAPTILER_KEY.length > 0 && !MAPTILER_KEY.includes('replace-with');
-  const tileUrl = mapTiles === 'street' ? MAPTILER_STREET_URL : MAPTILER_SATELLITE_URL;
+  const tile = MAP_TILES[mapTiles];
+  const tileUrl = tile.url;
+  const tileAttribution = tile.attribution;
+  const tileMaxZoom = tile.maxZoom;
 
   const fieldsWithCoords = filteredFields.filter(
     (f) => f.latitude != null && f.longitude != null
   );
-  const fieldsWithoutCoords = filteredFields.filter(
-    (f) => f.latitude == null || f.longitude == null
-  );
-
-  const tileAttribution = MAPTILER_ATTRIBUTION;
 
   // Re-centre + invalidate size on mount and resize
   useEffect(() => {
@@ -323,7 +315,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
         {moisture != null && (
           <div className="mb-2">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs text-[#5e6a57] font-semibold">Soil Moisture</span>
+              <span className="text-xs text-[#5e6a57] font-semibold">{t('metricSoilMoisture')}</span>
               <span className={`text-sm font-bold ${getStatusColor(status)}`}>
                 {moisture.toFixed(0)}%
               </span>
@@ -361,7 +353,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
             }}
             className="w-full py-2 px-3 rounded-lg text-xs font-bold text-[#347b4c] bg-[#e8f3ec] border border-[#347b4c]/20 hover:bg-[#347b4c] hover:text-white transition-colors cursor-pointer"
           >
-            View Field Details
+            {t('viewFieldDetails')}
           </button>
         </div>
       </div>
@@ -372,20 +364,20 @@ export const FarmMap: React.FC<FarmMapProps> = ({
     return (
       <div className="dashboard-card flex-1 flex flex-col overflow-hidden">
         <div className="farm-map-header flex items-center justify-between pb-3 border-b border-[#d9ddd4]">
-          <h2 className="farm-map-header-title">Farm Map</h2>
+          <h2 className="farm-map-header-title">{t('farmMapTitle')}</h2>
         </div>
         <div className="flex-1 flex items-center justify-center">
           <div className="empty-state text-center">
             <div className="empty-state-icon bg-[#f4b740]/15 text-[#F4B740] mx-auto">
               <MapPin className="w-8 h-8" />
             </div>
-            <h3 className="empty-state-title">No Fields Registered</h3>
+            <h3 className="empty-state-title">{t('noFieldsRegisteredMap')}</h3>
             <p className="empty-state-message max-w-xs">
-              Register a farm and add fields to visualize them on the map.
+              {t('registerFieldsOnMap')}
             </p>
             <button className="empty-state-action mx-auto">
               <Plus className="w-3.5 h-3.5" />
-              <span>Register First Farm</span>
+              <span>{t('registerFirstFarm')}</span>
             </button>
           </div>
         </div>
@@ -399,7 +391,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
       <div className="farm-map-header flex-shrink-0">
         <div className="farm-map-header-primary flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#d9ddd4]">
           <div className="flex items-center gap-2">
-            <h2 className="farm-map-header-title">Farm Map</h2>
+            <h2 className="farm-map-header-title">{t('farmMapTitle')}</h2>
             {activeFarm && (
               <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#e4ebe1] text-[#347b4c]">
                 {filteredFields.length} {filteredFields.length === 1 ? 'Field' : 'Fields'}
@@ -416,7 +408,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                   onChange={(e) => onFilterChange(e.target.value)}
                   className="pl-9 pr-7 py-1.5 bg-[#f7f6f0] border border-[#d9ddd4] rounded-xl text-xs font-medium text-[#202a23] focus:outline-none focus:border-[#347b4c] focus:ring-2 focus:ring-[#347b4c]/20 appearance-none cursor-pointer min-w-[120px]"
                 >
-                  <option value="all">All Crops</option>
+                  <option value="all">{t('allCrops')}</option>
                   {cropTypes.map((crop) => (
                     <option key={crop} value={crop}>{crop}</option>
                   ))}
@@ -433,9 +425,9 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                     ? 'bg-[#347b4c] text-white shadow-sm'
                     : 'bg-[#f7f6f0] text-[#917953] border border-[#d9ddd4]'
                 }`}
-                aria-label="Street view"
+                aria-label={t('streetMapLabel')}
               >
-                Street
+                {t('streetMapLabel')}
               </button>
               <button
                 onClick={() => setMapTiles('satellite')}
@@ -444,9 +436,9 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                     ? 'bg-[#347b4c] text-white shadow-sm'
                     : 'bg-[#f7f6f0] text-[#917953] border border-[#d9ddd4]'
                 }`}
-                aria-label="Satellite view"
+                aria-label={t('satelliteMapLabel')}
               >
-                Satellite
+                {t('satelliteMapLabel')}
               </button>
             </div>
           </div>
@@ -454,7 +446,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
 
         <div className="farm-map-header-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
           {/* Layer Toggles */}
-          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label="Map layers">
+          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label={t('mapLayersLabel')}>
             {[
               { key: 'sensors', label: 'Sensors', icon: Wifi, activeIcon: WifiOff },
               { key: 'boundaries', label: 'Boundaries', icon: MapPin },
@@ -478,7 +470,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
           </div>
 
           {/* View Controls */}
-          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label="Map view">
+          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label={t('mapViewLabel')}>
             {[
               { key: 'farm', label: 'Farm', icon: Target },
               { key: 'field', label: 'Field', icon: MapPin },
@@ -501,20 +493,20 @@ export const FarmMap: React.FC<FarmMapProps> = ({
           </div>
 
           {/* Map Controls */}
-          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label="Map controls">
+          <div className="farm-map-toolbar-group flex items-center gap-1.5" role="group" aria-label={t('mapControlsLabel')}>
             <button
               onClick={locateUser}
               className="farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]"
-              aria-label="My Location"
-              title="My Location"
+              aria-label={t('myLocationLabel')}
+              title={t('myLocationLabel')}
             >
               <MapPin className="w-4 h-4" />
             </button>
             <button
               onClick={fitAllFarms}
               className="farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]"
-              aria-label="Fit All Farms"
-              title="Fit All Farms"
+              aria-label={t('fitAllFarmsLabel')}
+              title={t('fitAllFarmsLabel')}
             >
               <Compass className="w-4 h-4" />
             </button>
@@ -529,8 +521,8 @@ export const FarmMap: React.FC<FarmMapProps> = ({
             <button
               onClick={onResetView}
               className="farm-map-toolbar-btn p-1.5 rounded-xl transition-colors hover:bg-[#e4ebe1] text-[#917953]"
-              aria-label="Reset View"
-              title="Reset View"
+              aria-label={t('resetViewLabel')}
+              title={t('resetViewLabel')}
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -543,16 +535,17 @@ export const FarmMap: React.FC<FarmMapProps> = ({
         ref={mapContainerRef}
         className="farm-map-canvas flex-1 relative overflow-hidden min-h-0"
       >
-        <MapContainer
-          ref={mapRef}
-          key={mapKey}
-          center={mapCenter}
-          zoom={mapZoom}
-          maxZoom={MAX_ZOOM}
-          style={{ height: '100%', width: '100%' }}
-        >
-          <MapClickListener onMapClick={onMapClick} />
-          <TileLayer url={tileUrl} attribution={tileAttribution} />
+          <MapContainer
+            ref={mapRef}
+            key={mapKey}
+            center={mapCenter}
+            zoom={mapZoom}
+            maxZoom={tileMaxZoom}
+            style={{ height: '100%', width: '100%' }}
+          >
+            <MapClickListener onMapClick={onMapClick} />
+            <TileLayer url={tileUrl} attribution={tileAttribution} />
+            <TileErrorListener onTileError={() => setTileLoadFailed(true)} />
 
           {/* Farm marker (centre) */}
           {farmCoords && mapLayers.boundaries !== false && (
@@ -665,38 +658,32 @@ export const FarmMap: React.FC<FarmMapProps> = ({
           })}
         </MapContainer>
 
-        {/* Overlay: Missing MapTiler key */}
-        {!hasMapKey && (
+        {/* Overlay: tile load failure */}
+        {tileLoadFailed && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#fbf8f1]/95 backdrop-blur-sm">
             <div className="w-14 h-14 rounded-full bg-[#e2daca]/50 flex items-center justify-center text-[#917953] mb-4">
-              <MapPin className="w-7 h-7" />
+              <AlertTriangle className="w-7 h-7" />
             </div>
             <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">
-              Map tiles unavailable
+              {t('mapTilesLoadFail')}
             </p>
             <p className="text-xs text-[#5e6a57] fv-wrap mb-4 max-w-xs">
-              Add a valid MapTiler API key to <code className="text-[#917953] font-mono">VITE_MAPTILER_KEY</code> in your <code className="text-[#917953] font-mono">.env</code> file.
+              {t('mapTilesLoadFailHint')}
             </p>
-            <button
-              onClick={onResetView}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-[#347b4c] border border-[#347b4c]/30 hover:bg-[#347b4c]/10 transition-colors cursor-pointer"
-            >
-              Get MapTiler Key
-            </button>
           </div>
         )}
 
         {/* Overlay: No field coordinates */}
-        {hasMapKey && fieldsWithCoords.length === 0 && filteredFields.length > 0 && (
+        {!tileLoadFailed && fieldsWithCoords.length === 0 && filteredFields.length > 0 && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#f6f1e7]/95 backdrop-blur-sm">
             <div className="w-14 h-14 rounded-full bg-[#e2daca]/50 flex items-center justify-center text-[#917953] mb-4">
               <Compass className="w-7 h-7" />
             </div>
             <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">
-              No field coordinates
+              {t('mapNoCoordsTitle')}
             </p>
             <p className="text-xs text-[#5e6a57] fv-wrap mb-4 max-w-xs">
-              Register farm/field location (latitude & longitude) to see markers on the map.
+              {t('mapNoCoordsHint')}
             </p>
           </div>
         )}
@@ -707,8 +694,8 @@ export const FarmMap: React.FC<FarmMapProps> = ({
             <div className="w-14 h-14 rounded-full bg-[#e2daca]/50 flex items-center justify-center text-[#917953] mb-4">
               <Compass className="w-7 h-7" />
             </div>
-            <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">No fields to map</p>
-            <p className="text-xs text-[#5e6a57] fv-wrap mb-4">Register fields for this farm to see the map.</p>
+            <p className="text-sm font-medium text-[#1f2a1c] fv-wrap mb-1">{t('mapNoFieldsTitle')}</p>
+            <p className="text-xs text-[#5e6a57] fv-wrap mb-4">{t('mapNoFieldsHint')}</p>
           </div>
         )}
 
@@ -722,7 +709,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                   ? 'bg-[#347b4c] text-white'
                   : 'bg-white text-[#1f2a1c] border border-[#d9ddd4]'
               }`}
-              aria-label="Street view"
+              aria-label={t('streetMapLabel')}
             >
               <Satellite className="w-4 h-4" />
             </button>
@@ -733,7 +720,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
                   ? 'bg-[#347b4c] text-white'
                   : 'bg-white text-[#1f2a1c] border border-[#d9ddd4]'
               }`}
-              aria-label="Satellite view"
+              aria-label={t('satelliteMapLabel')}
             >
               <CloudRain className="w-4 h-4" />
             </button>
@@ -745,14 +732,14 @@ export const FarmMap: React.FC<FarmMapProps> = ({
           <button
             onClick={locateUser}
             className="w-10 h-10 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] transition-colors hover:bg-[#f7f6f0]"
-            aria-label="My Location"
+            aria-label={t('myLocationLabel')}
           >
               <MapPin className="w-4 h-4" />
             </button>
             <button
               onClick={fitAllFarms}
               className="w-10 h-10 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] transition-colors hover:bg-[#f7f6f0]"
-              aria-label="Fit All Farms"
+              aria-label={t('fitAllFarmsLabel')}
             >
             <Compass className="w-4 h-4" />
           </button>
@@ -770,14 +757,14 @@ export const FarmMap: React.FC<FarmMapProps> = ({
           <button
             onClick={() => mapRef.current?.zoomIn()}
             className="w-9 h-9 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] hover:bg-[#f7f6f0]"
-            aria-label="Zoom In"
+            aria-label={t('zoomInLabel')}
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button
             onClick={() => mapRef.current?.zoomOut()}
             className="w-9 h-9 rounded-xl flex items-center justify-center bg-white text-[#1f2a1c] shadow-sm border border-[#d9ddd4] hover:bg-[#f7f6f0]"
-            aria-label="Zoom Out"
+            aria-label={t('zoomOutLabel')}
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -789,7 +776,7 @@ export const FarmMap: React.FC<FarmMapProps> = ({
             <div className="bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-[#d9ddd4] min-w-[150px]">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-[#202a23] uppercase tracking-wider">
-                  Field Status
+                  {t('fieldStatusLabel')}
                 </span>
                 <button
                   onClick={() => {}}
@@ -834,11 +821,19 @@ export const FarmMap: React.FC<FarmMapProps> = ({
         {/* Attribution (bottom-left) */}
         <div className="absolute bottom-4 left-4 z-40">
           <div className="bg-white/90 backdrop-blur px-2 py-1 rounded text-[10px] text-[#5e6a57] leading-tight border border-[#d9ddd4]/50 max-w-xs">
-            <span className="block">© MapTiler</span>
             <span className="block">© OpenStreetMap contributors</span>
+            <span className="block">Tiles © Esri</span>
           </div>
         </div>
       </div>
     </div>
   );
 };
+
+// Tile load error listener - sets tileLoadFailed when any tile fails to load.
+function TileErrorListener({ onTileError }: { onTileError: () => void }) {
+  useMapEvents({
+    tileerror: () => onTileError(),
+  });
+  return null;
+}

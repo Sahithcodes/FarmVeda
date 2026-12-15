@@ -51,7 +51,7 @@ export const ForgotPasswordForm: React.FC = () => {
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
+      setErrorMessage(t('passwordsDoNotMatchText'));
       return;
     }
 
@@ -59,7 +59,7 @@ export const ForgotPasswordForm: React.FC = () => {
     try {
       const res = await resetPasswordDemo(identifier, newPassword);
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to reset password.');
+        setErrorMessage(res.error || t('failedResetPasswordText'));
         if (res.error?.includes('No account')) {
           setStep(1); // send back to verify account
         }
@@ -70,7 +70,7 @@ export const ForgotPasswordForm: React.FC = () => {
         }, 1800);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred.');
+      setErrorMessage(err.message || t('unexpectedErrorText'));
     } finally {
       setLoading(false);
     }
@@ -102,7 +102,7 @@ export const ForgotPasswordForm: React.FC = () => {
       <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-200/90 text-xs leading-relaxed space-y-1">
         <div className="flex items-center gap-1.5 font-bold text-emerald-300">
           <ShieldCheck className="w-4 h-4" />
-          <span>Local Demonstration Flow</span>
+          <span>{t('localDemoFlowLabel')}</span>
         </div>
         <p className="text-[11px] text-gray-300">
           {t('forgotPasswordNotice')}
@@ -162,7 +162,7 @@ export const ForgotPasswordForm: React.FC = () => {
       {step === 2 && (
         <form onSubmit={handleResetPassword} className="space-y-4">
           <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-emerald-300 flex items-center justify-between">
-            <span className="text-gray-400">Account:</span>
+            <span className="text-gray-400">{t('navGroupAccountLabel')}:</span>
             <span className="font-bold">{identifier}</span>
           </div>
 
@@ -238,13 +238,13 @@ export const ForgotPasswordForm: React.FC = () => {
               </div>
               <div className="grid grid-cols-3 gap-1 text-[11px]">
                 <span className={pwdValidation.hasMinLength ? 'text-emerald-400' : 'text-gray-400'}>
-                  ✓ 8+ Chars
+                  ✓ {t('pwdChars8Label')}
                 </span>
                 <span className={pwdValidation.hasUpperCase ? 'text-emerald-400' : 'text-gray-400'}>
-                  ✓ 1 Uppercase
+                  ✓ {t('pwdOneUppercaseLabel')}
                 </span>
                 <span className={pwdValidation.hasNumber ? 'text-emerald-400' : 'text-gray-400'}>
-                  ✓ 1 Number
+                  ✓ {t('pwdOneNumberLabel')}
                 </span>
               </div>
             </div>
@@ -256,7 +256,7 @@ export const ForgotPasswordForm: React.FC = () => {
               onClick={() => setStep(1)}
               className="py-3.5 px-4 rounded-2xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold transition-colors cursor-pointer"
             >
-              Back
+              {t('backWordLabel')}
             </button>
             <button
               type="submit"

@@ -111,9 +111,9 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
       <div className="bg-[#F4B740]/15 border border-[#F4B740]/30 rounded-2xl p-4 flex items-start gap-3 text-xs text-[#F4F8F5]">
         <ShieldAlert className="w-5 h-5 text-[#F4B740] flex-shrink-0 mt-0.5" />
         <div>
-          <span className="font-extrabold uppercase tracking-wider block text-[#F4B740] mb-0.5">Advisory Only</span>
+          <span className="font-extrabold uppercase tracking-wider block text-[#F4B740] mb-0.5">{t('advisoryOnlyLabel')}</span>
           <p className="font-medium text-[#A9BDB1] leading-relaxed">
-            Recommendations help plan watering. This application does not start, stop, or automate a physical pump.
+            {t('advicePlanNote')}
           </p>
         </div>
       </div>
@@ -124,7 +124,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
             {getRecommendationIcon()}
           </div>
           <div className="flex-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#64D995]">Crop-aware watering advice</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#64D995]">{t('cropAwareAdvice')}</p>
             {recommendation ? (
               <>
                 <div className="flex items-center gap-3 mt-2">
@@ -141,19 +141,19 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
                   <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                    <p className="text-xs font-bold text-[#A9BDB1]">Current Soil Moisture</p>
+                    <p className="text-xs font-bold text-[#A9BDB1]">{t('metricSoilMoisture')}</p>
                     <p className="text-2xl font-black text-[#64D995] mt-1">
                       {recommendation.current_moisture != null ? `${recommendation.current_moisture.toFixed(1)}%` : 'Not available'}
                     </p>
                   </div>
                   <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                    <p className="text-xs font-bold text-[#A9BDB1]">Crop Moisture Threshold</p>
+                    <p className="text-xs font-bold text-[#A9BDB1]">{t('cropMoistureThreshold')}</p>
                     <p className="text-2xl font-black text-[#F4B740] mt-1">
                       {recommendation.threshold != null ? `${recommendation.threshold}%` : 'Not available'}
                     </p>
                   </div>
                   <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                    <p className="text-xs font-bold text-[#A9BDB1]">6-hr Moisture Estimate</p>
+                    <p className="text-xs font-bold text-[#A9BDB1]">{t('sixHourEstimate')}</p>
                     <p className="text-2xl font-black text-[#64D995] mt-1">
                       {recommendation.predicted_moisture_percent != null ? `${recommendation.predicted_moisture_percent.toFixed(1)}%` : 'Not available'}
                     </p>
@@ -165,7 +165,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                     {recommendation.irrigation_probability != null && (
                       <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                        <p className="text-xs font-bold text-[#A9BDB1]">Irrigation Probability</p>
+                        <p className="text-xs font-bold text-[#A9BDB1]">{t('chanceNeededLabel')}</p>
                         <p className="text-2xl font-black text-[#64D995] mt-1">
                           {(recommendation.irrigation_probability * 100).toFixed(1)}%
                         </p>
@@ -173,7 +173,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                     )}
                     {recommendation.predicted_irrigation_minutes != null && (
                       <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                        <p className="text-xs font-bold text-[#A9BDB1]">Predicted Duration</p>
+                        <p className="text-xs font-bold text-[#A9BDB1]">{t('wateringTimeLabel')}</p>
                         <p className="text-2xl font-black text-[#F4B740] mt-1">
                           {recommendation.predicted_irrigation_minutes} min
                         </p>
@@ -181,7 +181,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                     )}
                     {recommendation.model_version && (
                       <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F] sm:col-span-2">
-                        <p className="text-xs font-bold text-[#A9BDB1]">Model Version</p>
+                        <p className="text-xs font-bold text-[#A9BDB1]">{t('modelVersionLabel')}</p>
                         <p className="text-sm font-mono text-[#64D995] mt-1">{recommendation.model_version}</p>
                       </div>
                     )}
@@ -203,7 +203,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                   <div className="bg-[#E45B5B]/10 border border-[#E45B5B]/30 rounded-2xl p-3 mt-4">
                     <p className="text-xs font-bold text-[#E45B5B] flex items-center gap-1 mb-1">
                       <AlertCircle className="w-3 h-3" />
-                      Data Quality Warnings
+                      {t('dataQualityWarnings')}
                     </p>
                     <ul className="text-xs text-[#A9BDB1] space-y-0.5 pl-4 list-disc">
                       {recommendation.warnings.map((w, i) => <li key={i}>{w}</li>)}
@@ -216,7 +216,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                   <div className="bg-[#F4B740]/10 border border-[#F4B740]/30 rounded-2xl p-3 mt-4">
                     <p className="text-xs font-bold text-[#F4B740] flex items-center gap-1 mb-1">
                       <Info className="w-3 h-3" />
-                      Unavailable Features
+                      {t('unavailableFeatures')}
                     </p>
                     <ul className="text-xs text-[#A9BDB1] space-y-0.5 pl-4 list-disc">
                       {recommendation.unavailable_features.map((u, i) => <li key={i}><span className="font-mono">{u.feature}</span>: {u.reason}</li>)}
@@ -227,16 +227,16 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
                 {/* Reason and recommendations */}
                 <div className="mt-4 space-y-2 text-xs text-[#A9BDB1] leading-relaxed">
                   {recommendation.reason && (
-                    <p><span className="font-bold text-[#F4F8F5]">Reason:</span> {recommendation.reason}</p>
+                    <p><span className="font-bold text-[#F4F8F5]">{t('reasonLabel')}:</span> {recommendation.reason}</p>
                   )}
                   {recommendation.weather_consideration && (
-                    <p><span className="font-bold text-[#F4F8F5]">Weather:</span> {recommendation.weather_consideration}</p>
+                    <p><span className="font-bold text-[#F4F8F5]">{t('weatherWordLabel')}:</span> {recommendation.weather_consideration}</p>
                   )}
                   {recommendation.recommended_action && (
-                    <p><span className="font-bold text-[#F4F8F5]">Action:</span> {recommendation.recommended_action}</p>
+                    <p><span className="font-bold text-[#F4F8F5]">{t('actionLabel')}:</span> {recommendation.recommended_action}</p>
                   )}
                   {recommendation.safety_override && (
-                    <p className="text-[#E45B5B]"><span className="font-bold">Safety Override:</span> Critically low soil moisture detected - irrigation recommended regardless of ML prediction.</p>
+                    <p className="text-[#E45B5B]"><span className="font-bold">{t('safetyOverrideLabel')}:</span> {t('safetyOverrideText')}</p>
                   )}
                   <p className="text-[#A9BDB1]/70">
                     {recommendation.model_disclaimer || 'ML-assisted recommendation; not yet calibrated to this field.'}
@@ -245,7 +245,7 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
               </>
             ) : (
               <p className="text-sm text-[#A9BDB1] mt-2">
-                A recommendation will appear after this field has backend sensor history. Register a sensor and submit readings, or load the synthetic demo dataset.
+                {t('backendHistoryNote')}
               </p>
             )}
           </div>
@@ -254,13 +254,13 @@ export const IrrigationControls: React.FC<IrrigationControlsProps> = ({ field, r
       
       {backendMode && <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F]">
-          <h3 className="font-black text-[#F4F8F5]">Irrigation Status & Schedules</h3>
+          <h3 className="font-black text-[#F4F8F5]">{t('irrigationStatusSchedules')}</h3>
           <p className="text-xs text-[#A9BDB1] mt-1">Status: {status?.status || 'Unavailable'} · Hardware control: disabled</p>
-          {schedules.length ? <ul className="mt-3 space-y-2">{schedules.map((item) => <li key={item.id} className="rounded-xl bg-[#10251F] p-3 text-sm"><span className="font-bold">{item.mode || 'Scheduled irrigation'}</span><span className="text-[#A9BDB1]"> · {formatTime(item.start_at)} · {item.duration_minutes ?? '—'} min · {item.status || 'unknown'}</span></li>)}</ul> : <p className="text-sm text-[#A9BDB1] mt-3">No irrigation schedules are recorded for this field.</p>}
+          {schedules.length ? <ul className="mt-3 space-y-2">{schedules.map((item) => <li key={item.id} className="rounded-xl bg-[#10251F] p-3 text-sm"><span className="font-bold">{item.mode || 'Scheduled irrigation'}</span><span className="text-[#A9BDB1]"> · {formatTime(item.start_at)} · {item.duration_minutes ?? '—'} min · {item.status || 'unknown'}</span></li>)}</ul> : <p className="text-sm text-[#A9BDB1] mt-3">{t('noSchedulesRecorded')}</p>}
         </div>
         <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F]">
-          <h3 className="font-black text-[#F4F8F5]">Irrigation History</h3>
-          {history.length ? <ul className="mt-3 space-y-2">{history.slice(0,10).map((item) => <li key={item.id} className="rounded-xl bg-[#10251F] p-3 text-sm"><span className="font-bold">{item.mode || 'Irrigation event'}</span><span className="text-[#A9BDB1]"> · {formatTime(item.start_at)} · {item.duration_minutes ?? '—'} min · {item.status || 'unknown'}{item.source === 'synthetic_demo' ? ' · Synthetic demo event' : ''}</span></li>)}</ul> : <p className="text-sm text-[#A9BDB1] mt-3">No irrigation events are recorded for this field.</p>}
+          <h3 className="font-black text-[#F4F8F5]">{t('irrigationHistoryLabel')}</h3>
+          {history.length ? <ul className="mt-3 space-y-2">{history.slice(0,10).map((item) => <li key={item.id} className="rounded-xl bg-[#10251F] p-3 text-sm"><span className="font-bold">{item.mode || 'Irrigation event'}</span><span className="text-[#A9BDB1]"> · {formatTime(item.start_at)} · {item.duration_minutes ?? '—'} min · {item.status || 'unknown'}{item.source === 'synthetic_demo' ? ' · Synthetic demo event' : ''}</span></li>)}</ul> : <p className="text-sm text-[#A9BDB1] mt-3">{t('noIrrigationEvents')}</p>}
         </div>
       </section>}
     </div>

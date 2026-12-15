@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { TranslationKey } from '../../i18n/translations';
 import { apiClient } from '../../services/apiClient';
 import {
   RefreshCw, BarChart3, Trophy, Clock, Database, Cpu, Play, ChevronRight,
@@ -50,16 +52,16 @@ interface MlflowModelVersion {
   source: string | null;
 }
 
-const KEY_METRICS = [
-  { key: 'cls_pr_auc', label: 'Classification PR-AUC', higherIsBetter: true },
-  { key: 'cls_f1', label: 'Classification F1', higherIsBetter: true },
-  { key: 'reg_mae', label: 'Regression MAE (min)', higherIsBetter: false },
+const KEY_METRICS: { key: string; labelKey: TranslationKey; higherIsBetter: boolean }[] = [
+  { key: 'cls_pr_auc', labelKey: 'clsPrAucLabel', higherIsBetter: true },
+  { key: 'cls_f1', labelKey: 'clsF1Label', higherIsBetter: true },
+  { key: 'reg_mae', labelKey: 'regMaeLabel', higherIsBetter: false },
 ];
 
-const formatDateTime = (iso?: string | null) => {
+const formatDateTime = (iso: string | null | undefined, locale: string, invalidText: string) => {
   if (!iso) return '—';
-  try { return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
-  catch { return 'Invalid date'; }
+  try { return new Date(iso).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch { return invalidText; }
 };
 
 const formatMetric = (v: number | null, higherIsBetter: boolean) => {
@@ -80,6 +82,7 @@ const metricDelta = (a: number | null, b: number | null, higherIsBetter: boolean
   );
 };
 export const ModelVersioningDashboard: React.FC = () => {
+  const { t, locale } = useLanguage();
 
   const [experiments, setExperiments] = useState<MlflowExperiment[]>([]);
   const [runs, setRuns] = useState<MlflowRun[]>([]);
@@ -107,7 +110,7 @@ export const ModelVersioningDashboard: React.FC = () => {
         setSelectedExperimentId(data[0].experiment_id);
       }
     } catch (err: any) {
-      setError(err?.message || 'Unable to load MLflow experiments.');
+      setError(err?.message || t('loadExperimentsFailedText'));
     } finally {
       setLoading(false);
     }
@@ -119,7 +122,7 @@ export const ModelVersioningDashboard: React.FC = () => {
       const data = await apiClient.listMlflowRuns(selectedExperimentId);
       setRuns(data);
     } catch (err: any) {
-      setError(err?.message || 'Unable to load runs.');
+      setError(err?.message || t('loadRunsFailedText'));
     }
   }, [selectedExperimentId]);
 
@@ -139,7 +142,7 @@ export const ModelVersioningDashboard: React.FC = () => {
       setComparison(data);
       setCompareModal(true);
     } catch (err: any) {
-      setError(err?.message || 'Run comparison failed.');
+      setError(err?.message || t('compareFailedText'));
     }
   };
 
@@ -161,8 +164,8 @@ export const ModelVersioningDashboard: React.FC = () => {
         <div className="w-14 h-14 rounded-3xl bg-[#10251F] border border-[#244D3F] flex items-center justify-center mb-4 animate-pulse">
           <Cpu className="w-7 h-7 text-[#64D995]" />
         </div>
-        <h3 className="font-black text-[#F4F8F5]">MLflow Model Versioning</h3>
-        <p className="text-xs text-[#A9BDB1] mt-1">Loading experiment tracking data…</p>
+        <h3 className="font-black text-[#F4F8F5]">{t('mvTitle')}</h3>
+        <p className="text-xs text-[#A9BDB1] mt-1">{t('mvLoadingText')}</p>
       </div>
     );
   }
@@ -174,10 +177,10 @@ export const ModelVersioningDashboard: React.FC = () => {
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2">
             <Database className="w-6 h-6 text-[#64D995]" />
-            <span>MLflow Model Versioning</span>
+            <span>{t('mvTitle')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-            Track experiments, runs, and model performance over time for iterative improvement.
+            {t('mvSubtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -195,7 +198,7 @@ export const ModelVersioningDashboard: React.FC = () => {
         <div role="alert" className="bg-[#E45B5B]/10 border border-[#E45B5B]/30 rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-[#E45B5B] flex-shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold text-[#E45B5B] text-xs mb-1">Backend error</p>
+            <p className="font-bold text-[#E45B5B] text-xs mb-1">{t('backendErrorLabel')}</p>
             <p className="text-[#A9BDB1] text-xs leading-relaxed">{error}</p>
           </div>
         </div>
@@ -206,17 +209,17 @@ export const ModelVersioningDashboard: React.FC = () => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <Clock className="w-5 h-5 text-[#64D995]" />
-            <span>Experiments</span>
+            <span>{t('mvExperimentsTitle')}</span>
           </h3>
           {experiments.length === 0 && (
-            <span className="text-[10px] text-[#A9BDB1]/70 uppercase tracking-wider">No experiments tracked</span>
+            <span className="text-[10px] text-[#A9BDB1]/70 uppercase tracking-wider">{t('noExperimentsTrackedText')}</span>
           )}
         </div>
         {experiments.length === 0 ? (
           <div className="bg-[#10251F] rounded-2xl p-8 text-center border border-[#244D3F]">
             <Cpu className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
             <p className="text-sm text-[#A9BDB1]">
-              No MLflow experiments found. Train models using the Model Comparison view to generate tracking runs.
+              {t('noExperimentsFoundText')}
             </p>
           </div>
         ) : (
@@ -224,11 +227,11 @@ export const ModelVersioningDashboard: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#244D3F]/60">
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Experiment</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Runs</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Last Updated</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Stage</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider text-right">Action</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('experimentWordLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('runsWordLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('lastUpdatedLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('stageWordLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider text-right">{t('actionWordLabel')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -244,7 +247,7 @@ export const ModelVersioningDashboard: React.FC = () => {
                     >
                       <td className="py-3 text-[#F4F8F5] font-medium">{exp.name}</td>
                       <td className="py-3 text-[#A9BDB1]">{exp.run_count}</td>
-                      <td className="py-3 text-[#A9BDB1]">{formatDateTime(exp.last_update_time)}</td>
+                      <td className="py-3 text-[#A9BDB1]">{formatDateTime(exp.last_update_time, locale, t('invalidDateText'))}</td>
                       <td className="py-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
                           exp.lifecycle_stage === 'active'
@@ -277,7 +280,7 @@ export const ModelVersioningDashboard: React.FC = () => {
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-[#64D995]" />
-                <span>Runs — {activeExperiment.name}</span>
+                <span>{t('runsForExperimentTitle', undefined, { name: activeExperiment.name })}</span>
               </h3>
               <div className="flex items-center gap-2">
                 <select
@@ -290,27 +293,27 @@ export const ModelVersioningDashboard: React.FC = () => {
                   className="bg-[#0B1713] border border-[#244D3F] rounded-xl px-2 py-1.5 text-xs text-[#A9BDB1] focus:outline-none focus:border-[#64D995]"
                   disabled={compareRunIds.length === 0}
                 >
-                  <option value="">{compareRunIds.length > 0 ? `Compare ${compareRunIds.length} selected` : 'Select runs to compare'}</option>
+                  <option value="">{compareRunIds.length > 0 ? t('compareSelectedText', undefined, { n: compareRunIds.length }) : t('selectRunsToCompareText')}</option>
                 </select>
               </div>
             </div>
             {activeRuns.length === 0 ? (
               <div className="bg-[#10251F] rounded-2xl p-8 text-center border border-[#244D3F]">
                 <Clock className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
-                <p className="text-sm text-[#A9BDB1]">No runs tracked for this experiment yet.</p>
+                <p className="text-sm text-[#A9BDB1]">{t('noRunsTrackedText')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-[#244D3F]/60">
-                      <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Run</th>
-                      <th className="pb-3 text-right text-[#A9BDB1] font-bold uppercase tracking-wider">Start</th>
-                      <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Status</th>
+                      <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('runWordLabel')}</th>
+                      <th className="pb-3 text-right text-[#A9BDB1] font-bold uppercase tracking-wider">{t('startWordLabel')}</th>
+                      <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('statusLabel')}</th>
                       {KEY_METRICS.map((m) => (
-                        <th key={m.key} className="pb-3 text-right text-[#A9BDB1] font-bold uppercase tracking-wider">{m.label}</th>
+                        <th key={m.key} className="pb-3 text-right text-[#A9BDB1] font-bold uppercase tracking-wider">{t(m.labelKey)}</th>
                       ))}
-                      <th className="pb-3 text-right text-[#A9BDB1] font-bold uppercase tracking-wider text-right">Action</th>
+                      <th className="pb-3 text-right text-[#A9BDB1] font-bold uppercase tracking-wider text-right">{t('actionWordLabel')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -329,7 +332,7 @@ export const ModelVersioningDashboard: React.FC = () => {
                             {run.run_name || run.run_id}
                             <span className="ml-1 text-[10px] text-[#A9BDB1]/50">({run.run_id.slice(0, 8)})</span>
                           </td>
-                          <td className="py-3 text-right text-[#A9BDB1]">{formatDateTime(run.start_time)}</td>
+                          <td className="py-3 text-right text-[#A9BDB1]">{formatDateTime(run.start_time, locale, t('invalidDateText'))}</td>
                           <td className="py-3 text-[#A9BDB1]">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
                               run.status === 'FINISHED' || run.status === '3'
@@ -338,7 +341,7 @@ export const ModelVersioningDashboard: React.FC = () => {
                                   ? 'text-[#E45B5B] border-[#E45B5B]/40 bg-[#E45B5B]/10'
                                   : 'text-[#A9BDB1] border-[#A9BDB1]/40 bg-[#A9BDB1]/10'
                             }`}>
-                              {run.status === '3' ? 'FINISHED' : run.status === '4' ? 'FAILED' : run.status || '—'}
+                              {run.status === '3' ? t('runFinishedLabel') : run.status === '4' ? t('runFailedLabel') : run.status || '—'}
                             </span>
                           </td>
                           {KEY_METRICS.map((m) => {
@@ -368,7 +371,7 @@ export const ModelVersioningDashboard: React.FC = () => {
                               <button
                                 onClick={(ev) => { ev.stopPropagation(); setSelectedRun(isSelected ? null : run); }}
                                 className="p-1.5 rounded text-[#A9BDB1] hover:text-[#64D995] hover:bg-[#17332A] transition-colors"
-                                title="View run details"
+                                title={t('viewRunDetailsTitle')}
                               >
                                 <ChevronRight className={`w-3 h-3 ${isSelected ? 'text-[#64D995]' : 'text-[#A9BDB1]/50'}`} />
                               </button>
@@ -390,10 +393,10 @@ export const ModelVersioningDashboard: React.FC = () => {
                 <div>
                   <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
                     <ChevronRight className="w-4 h-4 text-[#64D995]" />
-                    <span>Run Details — {selectedRun.run_name || selectedRun.run_id}</span>
+                    <span>{t('runDetailsTitle', undefined, { name: selectedRun.run_name || selectedRun.run_id })}</span>
                   </h3>
                   <p className="text-xs text-[#A9BDB1] mt-1">
-                    {formatDateTime(selectedRun.start_time)} · {selectedRun.status === '3' ? 'Finished' : selectedRun.status || '—'}
+                    {formatDateTime(selectedRun.start_time, locale, t('invalidDateText'))} · {selectedRun.status === '3' ? t('runFinishedLabel') : selectedRun.status || '—'}
                   </p>
                 </div>
                 <button
@@ -406,15 +409,15 @@ export const ModelVersioningDashboard: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Model Version</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('modelVersionWordLabel')}</p>
                   <p className="text-[#F4F8F5] font-mono text-sm">{selectedRun.params.model_version || '—'}</p>
                 </div>
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Sequence Length</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('sequenceLengthLabel')}</p>
                   <p className="text-[#F4F8F5] font-mono text-sm">{selectedRun.params.sequence_length || '—'}</p>
                 </div>
                 <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Purge Gap (h)</p>
+                  <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('purgeGapLabel')}</p>
                   <p className="text-[#F4F8F5] font-mono text-sm">{selectedRun.params.purge_gap_hours || '—'}</p>
                 </div>
               </div>
@@ -422,14 +425,14 @@ export const ModelVersioningDashboard: React.FC = () => {
               <div className="space-y-4">
                 <h4 className="text-xs font-bold text-[#F4F8F5] mb-3 flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-[#64D995]" />
-                  Key Metrics
+                  {t('keyMetricsTitle')}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {KEY_METRICS.map((m) => {
                     const v = selectedRun.metrics[m.key];
                     return (
                       <div key={m.key} className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                        <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{m.label}</p>
+                        <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t(m.labelKey)}</p>
                         <p className="text-2xl font-black font-mono text-[#F4F8F5] mt-1">
                           {v == null ? '—' : v.toFixed(4)}
                         </p>
@@ -442,7 +445,7 @@ export const ModelVersioningDashboard: React.FC = () => {
               <div className="space-y-4 mt-6">
                 <h4 className="text-xs font-bold text-[#F4F8F5] mb-3 flex items-center gap-2">
                   <Database className="w-4 h-4 text-[#64D995]" />
-                  Parameters
+                  {t('parametersTitle')}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {Object.entries(selectedRun.params).map(([k, v]) => (
@@ -458,13 +461,13 @@ export const ModelVersioningDashboard: React.FC = () => {
                 <div className="mt-6">
                   <h4 className="text-xs font-bold text-[#F4F8F5] mb-3 flex items-center gap-2">
                     <ArrowUpRight className="w-4 h-4 text-[#64D995]" />
-                    Artifacts
+                    {t('artifactsTitle')}
                   </h4>
                   <div className="space-y-1">
                     {selectedRun.artifacts.map((a) => (
                       <div key={a.key} className="flex justify-between items-center bg-[#10251F]/50 rounded-xl p-2 border border-[#244D3F]/50">
                         <span className="text-[10px] text-[#F4F8F5]">{a.key}</span>
-                        <span className="text-[10px] text-[#A9BDB1]/70">{a.file_size != null ? `${a.file_size} B` : 'dir'}</span>
+                        <span className="text-[10px] text-[#A9BDB1]/70">{a.file_size != null ? `${a.file_size} B` : t('dirWordLabel')}</span>
                       </div>
                     ))}
                   </div>
@@ -480,24 +483,24 @@ export const ModelVersioningDashboard: React.FC = () => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[#F4B740]" />
-            <span>Registered Model Versions</span>
+            <span>{t('registeredModelVersionsTitle')}</span>
           </h3>
         </div>
         {modelVersions.length === 0 ? (
           <div className="bg-[#10251F] rounded-2xl p-8 text-center border border-[#244D3F]">
             <Trophy className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
-            <p className="text-sm text-[#A9BDB1]">No registered model versions yet. Register models via MLflow during training.</p>
+            <p className="text-sm text-[#A9BDB1]">{t('noRegisteredVersionsText')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#244D3F]/60">
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Model Name</th>
-                  <th className="pb-3 text-center text-[#A9BDB1] font-bold uppercase tracking-wider">Version</th>
-                  <th className="pb-3 text-center text-[#A9BDB1] font-bold uppercase tracking-wider">Stage</th>
-                  <th className="pb-3 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Run ID</th>
-                  <th className="pb-3 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">Last Updated</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('modelNameLabel')}</th>
+                  <th className="pb-3 text-center text-[#A9BDB1] font-bold uppercase tracking-wider">{t('versionWordLabel')}</th>
+                  <th className="pb-3 text-center text-[#A9BDB1] font-bold uppercase tracking-wider">{t('stageWordLabel')}</th>
+                  <th className="pb-3 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('runIdLabel')}</th>
+                  <th className="pb-3 text-left text-[#A9BDB1] font-bold uppercase tracking-wider">{t('lastUpdatedLabel')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -517,7 +520,7 @@ export const ModelVersioningDashboard: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-3 text-left text-[#A9BDB1]/70 font-mono text-xs truncate max-w-[200px]">{mv.run_id}</td>
-                    <td className="py-3 text-left text-[#A9BDB1]">{formatDateTime(mv.last_updated)}</td>
+                    <td className="py-3 text-left text-[#A9BDB1]">{formatDateTime(mv.last_updated, locale, t('invalidDateText'))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -531,10 +534,8 @@ export const ModelVersioningDashboard: React.FC = () => {
         <div className="flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-[#F4B740] flex-shrink-0 mt-0.5" />
           <p className="text-[#A9BDB1] leading-relaxed">
-            <span className="font-bold text-[#F4B740] uppercase tracking-wider">Model Versioning.</span>
-            MLflow tracks every training run's parameters, metrics, and artifacts. Use this view to compare performance across seasonal
-            data and promote better-performing model versions to Production. All models remain experimental decision support — not
-            validated for automated irrigation control.
+            <span className="font-bold text-[#F4B740] uppercase tracking-wider">{t('mvAdvisoryTitle')}</span>
+            {t('mvAdvisoryText')}
           </p>
         </div>
       </div>

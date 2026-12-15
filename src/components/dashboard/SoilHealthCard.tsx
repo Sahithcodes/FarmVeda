@@ -151,7 +151,7 @@ export const SoilHealthCard: React.FC<SoilHealthCardProps> = ({
       {/* Action Button */}
       <button className="w-full mt-3 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#347b4c] to-[#183d2b] text-[#f7f6f0] font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#183d2b]/30 transition-all hover:from-[#347b4c]/90 hover:to-[#183d2b]/90 active:scale-[0.98]">
         <Zap className="w-4 h-4 text-[#e4d5a6]" />
-        <span>Run Full Soil Analysis</span>
+        <span>{t('runSoilAnalysis')}</span>
       </button>
     </>
   ) : null;
@@ -161,7 +161,7 @@ export const SoilHealthCard: React.FC<SoilHealthCardProps> = ({
       <div className="empty-state-icon bg-[#f4b740]/15 text-[#F4B740]">
         <TestTube className="w-6 h-6" />
       </div>
-      <p className="empty-state-title">Soil Testing Required</p>
+      <p className="empty-state-title">{t('soilTestRequired')}</p>
       <p className="empty-state-message">
         NPK and pH data comes from laboratory soil tests. 
         {backendMode 
@@ -169,7 +169,7 @@ export const SoilHealthCard: React.FC<SoilHealthCardProps> = ({
           : 'Submit manual soil test readings or connect a lab service.'}
       </p>
       <button className="empty-state-action text-[#e4d5a6] bg-transparent border border-[#e4d5a6] hover:bg-[#e4d5a6]/10 flex items-center gap-1 mx-auto">
-        <span>Schedule Soil Test</span>
+        <span>{t('scheduleSoilTest')}</span>
         <ChevronRight className="w-3.5 h-3.5" />
       </button>
     </div>
@@ -186,12 +186,12 @@ export const SoilHealthCard: React.FC<SoilHealthCardProps> = ({
               <TestTube className="w-5 h-5 text-[#e4d5a6]" strokeWidth={2} />
             </div>
             <div>
-              <h3 className="card-title text-[#f7f6f0]">Soil Health Analysis</h3>
-              <p className="card-subtitle text-[#e4d5a6]/70">NPK & Vitality Metrics</p>
+              <h3 className="card-title text-[#f7f6f0]">{t('soilHealthAnalysis')}</h3>
+              <p className="card-subtitle text-[#e4d5a6]/70">{t('npkVitality')}</p>
             </div>
           </div>
           <button className="text-xs font-bold text-[#e4d5a6] hover:text-[#f7f6f0] flex items-center gap-1">
-            <span>View Lab Results</span>
+            <span>{t('viewLabResults')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

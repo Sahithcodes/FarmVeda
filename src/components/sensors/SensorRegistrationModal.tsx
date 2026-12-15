@@ -134,7 +134,7 @@ export const SensorRegistrationModal: React.FC<SensorRegistrationModalProps> = (
                 value={sensorId}
                 onChange={(e) => setSensorId(e.target.value)}
                 required
-                placeholder="e.g. SN-NORTH-01"
+                placeholder={`${t('exampleWordLabel')} SN-NORTH-01`}
                 className="w-full px-4 py-2.5 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
               />
             </div>
@@ -148,7 +148,7 @@ export const SensorRegistrationModal: React.FC<SensorRegistrationModalProps> = (
                 value={sensorName}
                 onChange={(e) => setSensorName(e.target.value)}
                 required
-                placeholder="e.g. North Soil Probe"
+                placeholder={`${t('exampleWordLabel')} North Soil Probe`}
                 className="w-full px-4 py-2.5 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
               />
             </div>
@@ -188,7 +188,7 @@ export const SensorRegistrationModal: React.FC<SensorRegistrationModalProps> = (
                 className="w-full px-3.5 py-2.5 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#10251F] text-[#F4F8F5] cursor-pointer"
               >
                 {availableFields.length === 0 ? (
-                  <option value="" className="bg-[#10251F] text-[#F4F8F5]">No fields available</option>
+                  <option value="" className="bg-[#10251F] text-[#F4F8F5]">{t('noFieldsAvailableText')}</option>
                 ) : (
                   availableFields.map((f) => (
                     <option key={f.id} value={f.id} className="bg-[#10251F] text-[#F4F8F5]">
@@ -273,7 +273,7 @@ export const SensorRegistrationModal: React.FC<SensorRegistrationModalProps> = (
                 type="text"
                 value={installationLocation}
                 onChange={(e) => setInstallationLocation(e.target.value)}
-                placeholder="e.g. Center row 4, 15cm soil depth"
+                placeholder={`${t('exampleWordLabel')} ${t('sensorLocationPlaceholder')}`}
                 className="w-full px-4 py-2.5 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
               />
               <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

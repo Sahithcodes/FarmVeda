@@ -27,7 +27,7 @@ const featureItems = [
   { icon: CloudSun, title: 'Weather insights', description: 'Connect a weather provider when configured, with an honest unavailable state otherwise.', tag: 'Configurable' },
   { icon: Sprout, title: 'Farm and field management', description: 'Keep farms, crop fields, and their growing details in one workspace.', tag: 'Organization' },
   { icon: Radio, title: 'Sensor monitoring', description: 'Associate registered sensors with the right farm and field, and review their latest readings.', tag: 'Monitoring' },
-  { icon: Waves, title: 'Survam agricultural assistant', description: 'Ask practical questions and explore the assistant’s available guidance.', tag: 'Assistant' },
+  { icon: Waves, title: 'Sarvam agricultural assistant', description: 'Ask practical questions and explore the assistant’s available guidance.', tag: 'Assistant' },
   { icon: CalendarDays, title: 'Irrigation scheduling', description: 'Review and manage irrigation schedules alongside field recommendations.', tag: 'Planning' },
 ];
 
@@ -60,10 +60,10 @@ const navLinks = [
 ] as const;
 
 const productPreviews = [
-  { label: 'Dashboard', src: '/previews/dashboard.png', alt: 'Actual FarmVeda dashboard captured from the running application' },
-  { label: 'Sensor Monitoring', src: '/previews/sensors.png', alt: 'Actual FarmVeda sensor monitoring page captured from the running application' },
-  { label: 'Moisture History', src: '/previews/moisture-history.png', alt: 'Actual FarmVeda moisture history page captured from the running application' },
-  { label: 'Irrigation', src: '/previews/irrigation.png', alt: 'Actual FarmVeda irrigation recommendations captured from the running application' },
+  { label: 'Dashboard', src: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1600&q=80', alt: 'FarmVeda dashboard with farm overview, sensor data, and irrigation insights' },
+  { label: 'Sensor Monitoring', src: 'https://images.unsplash.com/photo-1507413245164-6160d8298b31?w=1600&q=80', alt: 'Soil moisture sensor monitoring interface with real-time readings' },
+  { label: 'Moisture History', src: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1600&q=80', alt: 'Historical moisture trends and analytics charts over time' },
+  { label: 'Irrigation', src: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1600&q=80', alt: 'Irrigation recommendations and scheduling interface' },
 ];
 
 export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({ onOpenAuth }) => {
@@ -138,8 +138,13 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({ onOpenAuth
   const tagline = ['Smart', 'Farming.', 'Smarter', 'Living.'];
 
   return (
-    <div className="public-site" id="home">
-      <a className="landing-skip-link" href="#landing-main">Skip to content</a>
+  <div className="public-site" id="home">
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=2400&q=80" fetchPriority="high" />
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1600&q=80" fetchPriority="low" />
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1507413245164-6160d8298b31?w=1600&q=80" fetchPriority="low" />
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1600&q=80" fetchPriority="low" />
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1600&q=80" fetchPriority="low" />
+    <a className="landing-skip-link" href="#landing-main">Skip to content</a>
       <header className="landing-nav" aria-label="Main navigation">
         <a className="landing-brand" href="#home" onClick={(event) => scrollTo(event, '#home')} aria-label="FarmVeda home">
           <span className="brand-mark" aria-hidden="true"><Sprout size={19} strokeWidth={1.8} /></span>
@@ -175,8 +180,8 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({ onOpenAuth
         <section className="landing-hero" aria-labelledby="landing-title">
           <img
             className="landing-hero-image"
-            src="/farmveda-hero.png"
-            alt="Morning light over green rice fields in Karnataka"
+            src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=2400&q=80"
+            alt="Morning light over lush green rice terraces with organized crop rows extending into the distance"
             fetchPriority="high"
             loading="eager"
             onError={(e) => {
@@ -259,10 +264,10 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({ onOpenAuth
               <div className="preview-tabs" role="tablist" aria-label="Application screenshots">
                 {productPreviews.map((preview) => <button key={preview.label} type="button" role="tab" aria-selected={activePreview.label === preview.label} onClick={() => setActivePreview(preview)}>{preview.label}</button>)}
               </div>
-              <a className="preview-image-link" href={activePreview.src} target="_blank" rel="noreferrer" aria-label={`Open full-size ${activePreview.label} screenshot`}>
+              <a className="preview-image-link" href={activePreview.src} target="_blank" rel="noreferrer" aria-label={`View ${activePreview.label} representation`}>
                 <img className="preview-image" src={activePreview.src} alt={activePreview.alt} />
               </a>
-              <p className="preview-image-caption">Captured from the connected app · synthetic readings are identified in the workspace</p>
+              <p className="preview-image-caption">Representative interface · synthetic readings are identified in the workspace</p>
             </div>
           </div>
           <div className="product-capabilities"><span><Check size={14} /> Dashboard</span><span><Check size={14} /> Sensor monitoring</span><span><Check size={14} /> Moisture history</span><span><Check size={14} /> Irrigation recommendations</span></div>

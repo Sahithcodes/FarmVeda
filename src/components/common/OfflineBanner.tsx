@@ -11,6 +11,9 @@ export const OfflineBanner: React.FC<{ backendMode?: boolean }> = ({ backendMode
     kn: "ಸ್ಥಳೀಯ ಶೇಖರಣಾ ಮೋಡ್: ಎಲ್ಲಾ ಮಾಹಿತಿಯು ಈ ಮೊಬೈಲ್‌ನಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿದೆ. ಸೆನ್ಸಾರ್ ರೀಡಿಂಗ್‌ಗಳು ಮಾದರಿ ಸಿಮ್ಯುಲೇಶನ್ ಆಗಿವೆ.",
   };
 
+  // Only show banner when NOT in backend mode
+  if (backendMode) return null;
+
   return (
     <div className="fv-status-banner mx-4 mt-3">
       <Database className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--fv-leaf)' }} />

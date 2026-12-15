@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export interface FvErrorStateProps {
   title: string;
@@ -13,6 +14,7 @@ export const FvErrorState: React.FC<FvErrorStateProps> = ({
   onRetry,
   className,
 }) => {
+  const { t } = useLanguage();
   return (
     <div className={`fv-error ${className || ''}`}>
       <span className="fv-error-icon">⚠️</span>
@@ -23,9 +25,9 @@ export const FvErrorState: React.FC<FvErrorStateProps> = ({
           type="button"
           onClick={onRetry}
           className="fv-btn-primary"
-          aria-label="Retry"
+          aria-label={t('retryWordLabel')}
         >
-          Retry
+          {t('retryWordLabel')}
         </button>
       )}
     </div>

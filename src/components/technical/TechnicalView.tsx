@@ -101,9 +101,9 @@ export const TechnicalView: React.FC = () => {
     return (
       <div className="bg-[#17332A] rounded-3xl p-8 text-center border border-[#244D3F] shadow-xl">
         <ShieldAlert className="w-12 h-12 text-[#F4B740] mx-auto mb-4" />
-        <h2 className="text-xl font-black text-[#F4F8F5] mb-2">Technical View</h2>
+        <h2 className="text-xl font-black text-[#F4F8F5] mb-2">{t('technicalViewTitle')}</h2>
         <p className="text-xs text-[#A9BDB1]">
-          This diagnostic view is only available for demo accounts (demo@farmveda.com / farmveda@demo.com).
+          {t('technicalDemoOnly')}
         </p>
       </div>
     );
@@ -115,54 +115,54 @@ export const TechnicalView: React.FC = () => {
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2">
             <ShieldAlert className="w-6 h-6 text-[#64D995]" />
-            <span>Technical View</span>
+            <span>{t('technicalViewTitle')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-            Sensor validation diagnostics — demo account only
+            {t('sensorValidationDemo')}
           </p>
         </div>
       </div>
 
-      {/* Test Reading Injector */}
+      {/* {t('testReadingInjector')} */}
       <div className="bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F] space-y-5">
         <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
           <Plus className="w-4 h-4 text-[#64D995]" />
-          <span>Test Reading Injector</span>
+          <span>{t('testReadingInjector')}</span>
         </h3>
         <p className="text-xs text-[#A9BDB1] mb-4">
-          Inject a synthetic sensor reading to test validation rules (out of range, sudden jump, flatline).
+          {t('injectorDesc')}
         </p>
 
         <form onSubmit={handleInject} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
-            <label className="text-[10px] text-[#A9BDB1] block mb-1">Sensor Code</label>
+            <label className="text-[10px] text-[#A9BDB1] block mb-1">{t('sensorCode')}</label>
             <input
               value={sensorCode}
               onChange={(e) => setSensorCode(e.target.value)}
-              placeholder="e.g. SENSOR-001"
+              placeholder={`${t('exampleWordLabel')} SENSOR-001`}
               className="w-full px-3 py-2 rounded-xl bg-[#10251F] border border-[#244D3F] text-[#F4F8F5] text-xs focus:border-[#64D995] outline-none"
             />
           </div>
           <div>
-            <label className="text-[10px] text-[#A9BDB1] block mb-1">Moisture %</label>
+            <label className="text-[10px] text-[#A9BDB1] block mb-1">{t('soilMoisturePercent')}</label>
             <input
               value={soilMoisture}
               onChange={(e) => setSoilMoisture(e.target.value)}
-              placeholder="e.g. 45"
+              placeholder={`${t('exampleWordLabel')} 45`}
               className="w-full px-3 py-2 rounded-xl bg-[#10251F] border border-[#244D3F] text-[#F4F8F5] text-xs focus:border-[#64D995] outline-none"
             />
           </div>
           <div>
-            <label className="text-[10px] text-[#A9BDB1] block mb-1">Temp C</label>
+            <label className="text-[10px] text-[#A9BDB1] block mb-1">{t('temperatureDegree')}</label>
             <input
               value={temperature}
               onChange={(e) => setTemperature(e.target.value)}
-              placeholder="e.g. 28"
+              placeholder={`${t('exampleWordLabel')} 28`}
               className="w-full px-3 py-2 rounded-xl bg-[#10251F] border border-[#244D3F] text-[#F4F8F5] text-xs focus:border-[#64D995] outline-none"
             />
           </div>
           <div>
-            <label className="text-[10px] text-[#A9BDB1] block mb-1">Recorded At</label>
+            <label className="text-[10px] text-[#A9BDB1] block mb-1">{t('recordedAtLabel')}</label>
             <input
               value={recordedAt}
               onChange={(e) => setRecordedAt(e.target.value)}
@@ -198,10 +198,10 @@ export const TechnicalView: React.FC = () => {
           <div>
             <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#64D995]" />
-              <span>Validation Log</span>
+              <span>{t('validationLogTitle')}</span>
             </h3>
             <p className="text-xs text-[#A9BDB1] mt-1">
-              Accepted / Flagged / Rejected readings from sensor validation rules
+              {t('validationLogDesc')}
             </p>
           </div>
           <div className="flex gap-2">
@@ -218,7 +218,7 @@ export const TechnicalView: React.FC = () => {
         {loading && (
           <div className="h-64 flex items-center justify-center text-sm text-[#A9BDB1]">
             <RefreshCw className="w-5 h-5 text-[#64D995] animate-spin mr-2" />
-            Loading validation log…
+            {t('loadingValidationLog')}
           </div>
         )}
 
@@ -233,21 +233,21 @@ export const TechnicalView: React.FC = () => {
             <table className="w-full text-[11px]">
               <thead>
                 <tr className="text-[#A9BDB1] border-b border-[#244D3F]">
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Time</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Sensor</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Moisture %</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Temp C</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Humidity %</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Rain mm</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Status</th>
-                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">Rules</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('activityTime')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('sensorWordLabel')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('soilMoisturePercent')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('temperatureDegree')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('humidityPercent')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('rainAmountLabel')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('resultColumnLabel')}</th>
+                  <th className="pb-2 font-bold text-[#F4F8F5] text-left">{t('rulesColumnLabel')}</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-8 text-center text-[#A9BDB1]">
-                      No validation log entries yet. Use the Test Reading Injector above to generate entries.
+                      {t('noValidationEntries')}
                     </td>
                   </tr>
                 ) : (

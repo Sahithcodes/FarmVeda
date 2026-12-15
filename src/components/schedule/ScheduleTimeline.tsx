@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { localizedActivity } from '../../i18n/seedText';
 import { DailyActivity } from '../../types';
 import { ActivityModal } from './ActivityModal';
 import {
@@ -28,7 +29,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   onAddActivity,
   onDeleteActivity,
 }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<DailyActivity | null>(null);
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
@@ -47,12 +48,10 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
 
   const handleSetReminder = (activity: DailyActivity, e: React.MouseEvent) => {
     e.stopPropagation();
-    const msg =
-      language === 'hi'
-        ? `स्मरणपत्र सेट: ${activity.time} पर ${activity.title} के लिए सूचना प्राप्त होगी।`
-        : language === 'kn'
-        ? `ಜ್ಞಾಪನೆ ಹೊಂದಿಸಲಾಗಿದೆ: ${activity.time} ಕ್ಕೆ ${activity.title} ಗಾಗಿ ಸೂಚನೆ ಬರುತ್ತದೆ.`
-        : `Reminder set: Alert scheduled for ${activity.time} for "${activity.title}".`;
+    const msg = t('reminderSetText', undefined, {
+      time: activity.time,
+      title: localizedActivity(activity, t).title,
+    });
     setReminderMessage(msg);
     setTimeout(() => setReminderMessage(null), 3500);
   };
@@ -97,6 +96,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
       <div className="bg-[#17332A] rounded-3xl p-5 sm:p-6 shadow-xl border border-[#244D3F]">
         <div className="relative pl-6 sm:pl-8 space-y-6 before:content-[''] before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-[#244D3F]">
           {activities.map((activity) => {
+            const activityText = localizedActivity(activity, t);
             const isCompleted = activity.status === 'completed';
             const isUpcoming = activity.status === 'upcoming';
             const isMissed = activity.status === 'missed';
@@ -179,11 +179,11 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                           isCompleted ? 'line-through text-[#A9BDB1]/60' : ''
                         }`}
                       >
-                        {activity.title}
+                        {activityText.title}
                       </h4>
 
                       <p className="text-xs text-[#A9BDB1] mt-0.5">
-                        {activity.description}
+                        {activityText.description}
                       </p>
                     </div>
 
@@ -206,7 +206,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                         <button
                           onClick={(e) => handleSetReminder(activity, e)}
                           className="p-1.5 rounded-xl text-[#A9BDB1] hover:bg-[#1D4033] hover:text-[#F4F8F5] transition-colors cursor-pointer"
-                          title="Set In-App Reminder"
+                          title={t('setReminderTitle')}
                         >
                           <BellRing className="w-4 h-4 text-[#F4B740]" />
                         </button>

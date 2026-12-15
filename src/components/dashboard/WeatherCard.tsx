@@ -20,17 +20,6 @@ const WEATHER_EMOJI: Record<string, { emoji: string; color: string }> = {
   snow: { emoji: '❄️', color: '#E2E8F0' },
 };
 
-const WEATHER_LABELS: Record<string, string> = {
-  clear: 'Clear',
-  partlyCloudy: 'Partly Cloudy',
-  cloudy: 'Cloudy',
-  drizzle: 'Drizzle',
-  rain: 'Rain',
-  thunderstorm: 'Thunderstorm',
-  fog: 'Fog',
-  snow: 'Snow',
-};
-
 interface WeatherCardProps {
   latestReading?: SensorReading;
   activeFarm: Farm | undefined;
@@ -73,7 +62,17 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
   ] as WeatherDay[], [hasWeatherData]);
 
   const getConditionLabel = (condition: string) => {
-    return WEATHER_LABELS[condition] || condition;
+    switch (condition) {
+      case 'clear': return t('weatherClear');
+      case 'partlyCloudy': return t('weatherPartlyCloudy');
+      case 'cloudy': return t('weatherCloudy');
+      case 'drizzle': return t('weatherDrizzle');
+      case 'rain': return t('weatherRain');
+      case 'thunderstorm': return t('weatherThunderstorm');
+      case 'fog': return t('weatherFog');
+      case 'snow': return t('weatherSnow');
+      default: return condition;
+    }
   };
 
   if (!hasWeatherData) {
@@ -85,8 +84,8 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
               <CloudSun className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="card-title">Agro-Weather Window</h3>
-              <p className="card-subtitle">Live weather for your fields</p>
+              <h3 className="card-title">{t('agroWeatherWindow')}</h3>
+              <p className="card-subtitle">{t('liveWeatherForFields')}</p>
             </div>
           </div>
         </div>
@@ -94,14 +93,14 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
           <div className="empty-state-icon bg-sky-500/15 text-sky-400">
             <Cloud className="w-6 h-6" />
           </div>
-          <p className="empty-state-title">Weather Unavailable</p>
+          <p className="empty-state-title">{t('weatherUnavailableShort')}</p>
           <p className="empty-state-message">
             {backendMode
               ? 'Configure a weather provider in settings to enable live forecasts.'
               : 'Weather service not configured. Add coordinates to your farm.'}
           </p>
           <button className="empty-state-action text-[#347b4c] bg-transparent border border-[#347b4c] hover:bg-[#347b4c]/10 flex items-center gap-1 mx-auto">
-            <span>Configure Weather</span>
+            <span>{t('configureWeather')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -117,14 +116,14 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
             <CloudSun className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="card-title">Agro-Weather Window</h3>
+            <h3 className="card-title">{t('agroWeatherWindow')}</h3>
             <p className="card-subtitle">
               {activeFarm?.village || activeFarm?.location || 'Farm Location'}
             </p>
           </div>
         </div>
         <button className="text-xs font-bold text-[#347b4c] hover:text-[#183d2b] flex items-center gap-1">
-          <span>5-Day</span>
+          <span>{t('fiveDayShort')}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -142,7 +141,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
               </div>
             </div>
             <div className="ml-auto text-right">
-              <p className="text-xs text-[#917953]">Feels like</p>
+              <p className="text-xs text-[#917953]">{t('feelsLikeLabel')}</p>
               <p className="font-bold text-[#202a23]">{currentWeather.feelsLike}°C</p>
             </div>
           </div>
@@ -150,23 +149,23 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
           <div className="weather-details">
             <div className="weather-detail-item">
               <DropletsIcon className="w-3.5 h-3.5 text-sky-400" />
-              <span className="text-[10px] text-[#917953] font-semibold">Humidity</span>
+              <span className="text-[10px] text-[#917953] font-semibold">{t('metricHumidity')}</span>
               <p className="font-bold text-[#202a23]">{currentWeather.humidity}%</p>
             </div>
             <div className="weather-detail-item">
               <span className="w-3.5 h-3.5 text-[#917953] flex items-center justify-center">💨</span>
-              <span className="text-[10px] text-[#917953] font-semibold">Wind</span>
+              <span className="text-[10px] text-[#917953] font-semibold">{t('windShortLabel')}</span>
               <p className="font-bold text-[#202a23]">{currentWeather.windSpeed} km/h</p>
               <p className="text-[10px] text-[#917953]">{currentWeather.windDir}</p>
             </div>
             <div className="weather-detail-item">
               <Thermometer className="w-3.5 h-3.5 text-[#F4B740]" />
-              <span className="text-[10px] text-[#917953] font-semibold">Range</span>
+              <span className="text-[10px] text-[#917953] font-semibold">{t('rangeLabel')}</span>
               <p className="font-bold text-[#202a23]">{currentWeather.tempMin}° / {currentWeather.tempMax}°</p>
             </div>
             <div className="weather-detail-item">
               <span className="w-3.5 h-3.5 text-indigo-400 flex items-center justify-center">🌧️</span>
-              <span className="text-[10px] text-[#917953] font-semibold">Rain</span>
+              <span className="text-[10px] text-[#917953] font-semibold">{t('rainShortLabel')}</span>
               <p className="font-bold text-[#202a23]">{currentWeather.rainProbability}%</p>
               <p className="text-[10px] text-[#917953]">{currentWeather.rainfall}mm</p>
             </div>
@@ -177,14 +176,14 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
           <div className="empty-state-icon bg-sky-500/15 text-sky-400">
             <Cloud className="w-6 h-6" />
           </div>
-          <p className="empty-state-title">Weather Unavailable</p>
+          <p className="empty-state-title">{t('weatherUnavailableShort')}</p>
           <p className="empty-state-message">
             {backendMode
               ? 'Configure a weather provider in settings to enable live forecasts.'
               : 'Weather service not configured. Add coordinates to your farm.'}
           </p>
           <button className="empty-state-action text-[#347b4c] bg-transparent border border-[#347b4c] hover:bg-[#347b4c]/10 flex items-center gap-1 mx-auto">
-            <span>Configure Weather</span>
+            <span>{t('configureWeather')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

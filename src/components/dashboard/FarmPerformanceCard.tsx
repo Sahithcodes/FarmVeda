@@ -73,8 +73,8 @@ export const FarmPerformanceCard: React.FC<FarmPerformanceCardProps> = ({
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="card-title">Farm Performance Score</h3>
-              <p className="card-subtitle">Overall farm health metrics</p>
+              <h3 className="card-title">{t('farmPerformanceScore')}</h3>
+              <p className="card-subtitle">{t('overallHealthMetrics')}</p>
             </div>
           </div>
         </div>
@@ -82,12 +82,12 @@ export const FarmPerformanceCard: React.FC<FarmPerformanceCardProps> = ({
           <div className="empty-state-icon bg-[#f4b740]/15 text-[#F4B740]">
             <Award className="w-6 h-6" />
           </div>
-          <p className="empty-state-title">Performance Score Unavailable</p>
+          <p className="empty-state-title">{t('performanceUnavailable')}</p>
           <p className="empty-state-message">
-            Backend mode: Performance scoring requires local sensor data and activity tracking.
+            {t('performanceUnavailableNote')}
           </p>
           <button className="empty-state-action text-[#347b4c] bg-transparent border border-[#347b4c] hover:bg-[#347b4c]/10 flex items-center gap-1 mx-auto">
-            <span>View Analytics</span>
+            <span>{t('viewAnalyticsLabel')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -108,8 +108,8 @@ export const FarmPerformanceCard: React.FC<FarmPerformanceCardProps> = ({
               <Award className="w-5 h-5 text-[#F4B740]" />
             </div>
             <div>
-              <h3 className="card-title text-[#f7f6f0]">Farm Performance Score</h3>
-              <p className="card-subtitle text-[#e4d5a6]/70">Overall farm health index</p>
+              <h3 className="card-title text-[#f7f6f0]">{t('farmPerformanceScore')}</h3>
+              <p className="card-subtitle text-[#e4d5a6]/70">{t('overallFarmHealthIndex')}</p>
             </div>
           </div>
         </div>
@@ -144,13 +144,13 @@ export const FarmPerformanceCard: React.FC<FarmPerformanceCardProps> = ({
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                 <span className="text-3xl font-black text-[#f7f6f0] tracking-tight">{overallScore}</span>
-                <span className="text-[10px] font-bold text-[#A9BDB1] uppercase">Overall</span>
+                <span className="text-[10px] font-bold text-[#A9BDB1] uppercase">{t('overallLabel')}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-2 mt-3">
               <TrendingUp className="w-4 h-4 text-[#64D995]" />
-              <span className="text-xs font-bold text-[#64D995]">+8% vs last month</span>
+              <span className="text-xs font-bold text-[#64D995]">+8% {t('vsLastMonth')}</span>
             </div>
           </div>
 
@@ -173,7 +173,7 @@ export const FarmPerformanceCard: React.FC<FarmPerformanceCardProps> = ({
                 </div>
                 <div className="flex items-center justify-between text-[10px] text-[#A9BDB1]">
                   <span>{idx < 2 ? 'Excellent' : idx === 2 ? 'Good' : 'Needs Attention'}</span>
-                  <span className="text-[#64D995] font-bold">Target: 90%</span>
+                  <span className="text-[#64D995] font-bold">{t('target90Label')}</span>
                 </div>
               </div>
             ))}
@@ -184,15 +184,15 @@ export const FarmPerformanceCard: React.FC<FarmPerformanceCardProps> = ({
         <div className="flex flex-wrap gap-2 pt-4 border-t border-[#244D3F]/30">
           <button className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-[#10251F] border border-[#244D3F] text-xs font-bold text-[#A9BDB1] hover:text-[#f7f6f0] hover:border-[#64D995]/50 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
             <TrendingUp className="w-3.5 h-3.5 text-[#64D995]" />
-            <span>View Analytics</span>
+            <span>{t('viewAnalyticsLabel')}</span>
           </button>
           <button className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-[#10251F] border border-[#244D3F] text-xs font-bold text-[#A9BDB1] hover:text-[#f7f6f0] hover:border-[#64D995]/50 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
             <Target className="w-3.5 h-3.5 text-[#F4B740]" />
-            <span>Set Targets</span>
+            <span>{t('setTargetsLabel')}</span>
           </button>
           <button className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] hover:from-[#359d63] hover:to-[#247c4b] text-white text-xs font-bold cursor-pointer shadow-lg shadow-[#2E8B57]/30 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
             <ChevronRight className="w-3.5 h-3.5" />
-            <span>Full Report</span>
+            <span>{t('fullReportLabel')}</span>
           </button>
         </div>
       </div>

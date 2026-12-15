@@ -153,7 +153,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
       setSuccessToast(t('readingSavedSuccess'));
       setTimeout(() => setSuccessToast(null), 3500);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Could not save this sensor reading. Please try again.');
+      setErrorMessage(error instanceof Error ? error.message : t('readingSaveFailedText'));
     } finally {
       setIsSubmitting(false);
     }
@@ -240,7 +240,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
               className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold bg-[#10251F] text-[#F4F8F5] focus:outline-none focus:ring-2 focus:ring-[#64D995] cursor-pointer"
             >
               {availableFields.length === 0 ? (
-                <option value="" className="bg-[#10251F] text-[#F4F8F5]">No fields in this farm</option>
+                <option value="" className="bg-[#10251F] text-[#F4F8F5]">{t('noFieldsInFarmText')}</option>
               ) : (
                 availableFields.map((f) => (
                   <option key={f.id} value={f.id} className="bg-[#10251F] text-[#F4F8F5]">
@@ -262,7 +262,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
               className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold bg-[#10251F] text-[#F4F8F5] focus:outline-none focus:ring-2 focus:ring-[#64D995] cursor-pointer"
             >
               {availableSensors.length === 0 ? (
-                <option value="" className="bg-[#10251F] text-[#F4F8F5]">No sensor registered for this field</option>
+                <option value="" className="bg-[#10251F] text-[#F4F8F5]">{t('noSensorForFieldText')}</option>
               ) : (
                 availableSensors.map((s) => (
                   <option key={s.id} value={s.id} className="bg-[#10251F] text-[#F4F8F5]">
@@ -304,7 +304,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
                 <Thermometer className="w-4 h-4 text-[#F4B740]" />
                 <span>{t('temperatureDegree')}</span>
               </span>
-              <span className="text-xs font-bold text-[#A9BDB1]">-10 to 60°C</span>
+              <span className="text-xs font-bold text-[#A9BDB1]">{t('tempMinMaxLabel', undefined, { min: -10, max: 60 })}</span>
             </div>
             <input
               type="number"
@@ -346,7 +346,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
                 <CloudRain className="w-4 h-4 text-indigo-400" />
                 <span>{t('rainfallMm')}</span>
               </span>
-              <span className="text-xs font-bold text-[#A9BDB1]">mm gauge</span>
+              <span className="text-xs font-bold text-[#A9BDB1]">{t('mmGaugeLabel')}</span>
             </div>
             <input
               type="number"
@@ -378,7 +378,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
                     : 'bg-[#10251F] border-[#244D3F] text-[#A9BDB1] hover:bg-[#1D4033]'
                 }`}
               >
-                ON (Running)
+                {t('irrigationOnRunningLabel')}
               </button>
               <button
                 type="button"
@@ -389,7 +389,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
                     : 'bg-[#10251F] border-[#244D3F] text-[#A9BDB1] hover:bg-[#1D4033]'
                 }`}
               >
-                OFF (Stopped)
+                {t('irrigationOffStoppedLabel')}
               </button>
             </div>
           </div>
@@ -437,7 +437,7 @@ export const SensorDataInputForm: React.FC<SensorDataInputFormProps> = ({
             className="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] hover:from-[#359d63] hover:to-[#247c4b] text-white font-black text-sm sm:text-base shadow-lg shadow-[#2E8B57]/30 active:scale-95 transition-transform flex items-center justify-center gap-2 min-h-[52px] cursor-pointer"
           >
             <CheckCircle2 className="w-5 h-5 text-[#F4B740]" />
-            <span>{isSubmitting ? 'Saving…' : t('submitReading')}</span>
+            <span>{isSubmitting ? t('savingWordLabel') : t('submitReading')}</span>
           </button>
 
           <button

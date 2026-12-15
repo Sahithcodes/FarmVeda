@@ -102,8 +102,8 @@ export const ModelComparisonDashboard: React.FC = () => {
         <div className="w-14 h-14 rounded-3xl bg-[#10251F] border border-[#244D3F] flex items-center justify-center mb-4 animate-pulse">
           <Cpu className="w-7 h-7 text-[#64D995]" />
         </div>
-        <h3 className="font-black text-[#F4F8F5]">ML Model Comparison</h3>
-        <p className="text-xs text-[#A9BDB1] mt-1">Loading model artifacts…</p>
+        <h3 className="font-black text-[#F4F8F5]">{t('mlComparisonTitle')}</h3>
+        <p className="text-xs text-[#A9BDB1] mt-1">{t('loadingModelArtifacts')}</p>
       </div>
     );
   }
@@ -115,10 +115,10 @@ export const ModelComparisonDashboard: React.FC = () => {
         <div>
             <h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2">
               <Cpu className="w-6 h-6 text-[#64D995]" />
-              <span>ML Model Comparison</span>
+              <span>{t('mlComparisonTitle')}</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-              Compare candidate regressors and export the best as the production irrigation model.
+              {t('mlComparisonSubtitle')}
             </p>
         </div>
         <div className="flex items-center gap-2">
@@ -135,7 +135,7 @@ export const ModelComparisonDashboard: React.FC = () => {
               className="px-4 py-2 rounded-xl bg-[#2E8B57] text-white text-xs font-bold hover:bg-[#359d63] active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Play className="w-3.5 h-3.5 mr-1.5" />
-              <span>{trainingLoading ? 'Training…' : 'Train Models'}</span>
+              <span>{trainingLoading ? t('trainingInProgressLabel') : t('trainModelsBtn')}</span>
             </button>
         </div>
       </div>
@@ -155,17 +155,17 @@ export const ModelComparisonDashboard: React.FC = () => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-[#64D995]" />
-            <span>Available Model Artifacts</span>
+            <span>{t('availableArtifacts')}</span>
           </h3>
           {models.length === 0 && (
-            <span className="text-[10px] text-[#A9BDB1]/70 uppercase tracking-wider">No models found</span>
+            <span className="text-[10px] text-[#A9BDB1]/70 uppercase tracking-wider">{t('noModelsFound')}</span>
           )}
         </div>
         {models.length === 0 ? (
           <div className="bg-[#10251F] rounded-2xl p-8 text-center border border-[#244D3F]">
             <Cpu className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
             <p className="text-sm text-[#A9BDB1]">
-              No trained model artifacts found. Train models using the button above to generate artifacts.
+              {t('noArtifactsNote')}
             </p>
           </div>
         ) : (
@@ -173,12 +173,12 @@ export const ModelComparisonDashboard: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#244D3F]/60">
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Name</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Type</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Version</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Size</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Trained At</th>
-                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Features</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('nameColumnLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('typeColumnLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('versionColumnLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('sizeColumnLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('trainedAtColumnLabel')}</th>
+                  <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('featuresColumnLabel')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -203,32 +203,32 @@ export const ModelComparisonDashboard: React.FC = () => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[#F4B740]" />
-            <span>Candidate Model Comparison</span>
+            <span>{t('candidateComparisonTitle')}</span>
           </h3>
           {comparison?.status === 'no_training_data' && (
-            <span className="text-[10px] text-[#A9BDB1]/70 uppercase tracking-wider">Run training to see comparison</span>
+            <span className="text-[10px] text-[#A9BDB1]/70 uppercase tracking-wider">{t('runTrainingToSee')}</span>
           )}
         </div>
         {comparison?.status === 'no_training_data' ? (
           <div className="bg-[#10251F] rounded-2xl p-8 text-center border border-[#244D3F]">
             <Clock className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
             <p className="text-sm text-[#A9BDB1]">
-              No training run data available. Click “Train Models” to fit candidate regressors and compare validation MAE.
+              No training run data available. Click “{t('trainModelsBtn')}” to fit candidate regressors and compare validation MAE.
             </p>
           </div>
         ) : comparison ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Candidates</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('candidatesWordLabel')}</p>
                 <p className="text-2xl font-black text-[#64D995] mt-1">{comparison.models.length}</p>
               </div>
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Best Model</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('bestModelLabel')}</p>
                 <p className="text-2xl font-black text-[#F4B740] mt-1">{bestModelName || '—'}</p>
               </div>
               <div className="bg-[#10251F] rounded-2xl p-4 border border-[#244D3F]">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Best MAE</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('bestMaeLabel')}</p>
                 <p className="text-2xl font-black text-[#64D995] mt-1">
                   {comparison.models
                     .filter(m => m.validation_mae != null)
@@ -240,10 +240,10 @@ export const ModelComparisonDashboard: React.FC = () => {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[#244D3F]/60">
-                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Model</th>
-                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Validation MAE</th>
-                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Status</th>
-                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">Best</th>
+                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('modelWordLabel')}</th>
+                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('validationMaeLabel')}</th>
+                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('statusWordLabel')}</th>
+                    <th className="pb-3 text-[#A9BDB1] font-bold uppercase tracking-wider">{t('bestWordLabel')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -260,7 +260,7 @@ export const ModelComparisonDashboard: React.FC = () => {
                         </td>
                         <td className="py-3 text-center">
                           {isBest ? (
-                            <span className="text-[10px] font-bold text-[#F4B740]"><CheckCircle2 className="w-3 h-3 mr-1" /> BEST</span>
+                            <span className="text-[10px] font-bold text-[#F4B740]"><CheckCircle2 className="w-3 h-3 mr-1" /> {t('bestWordLabel')}</span>
                           ) : (
                             <span className="text-[10px] text-[#A9BDB1]/50">—</span>
                           )}
@@ -279,24 +279,24 @@ export const ModelComparisonDashboard: React.FC = () => {
           <div className="mt-6 bg-[#10251F] rounded-2xl p-5 border border-[#244D3F]">
             <h4 className="text-xs font-bold text-[#F4F8F5] mb-3 flex items-center gap-2">
               <Timer className="w-4 h-4 text-[#64D995]" />
-              Last Training Run
+              {t('lastTrainingRunLabel')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="bg-[#0B1713]/40 rounded-xl p-3 border border-[#1F3A2E]/60">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Best</p>
+                        <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('bestWordLabel')}</p>
                 <p className="text-[#F4B740] font-black">{training.best_model || '—'}</p>
               </div>
               <div className="bg-[#0B1713]/40 rounded-xl p-3 border border-[#1F3A2E]/60">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Saved Artifact</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('savedArtifactLabel')}</p>
                 <p className="text-[10px] text-[#64D995] font-bold truncate">{training.saved_artifact || '—'}</p>
               </div>
               <div className="bg-[#0B1713]/40 rounded-xl p-3 border border-[#1F3A2E]/60">
-                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Models Trained</p>
+                <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('modelsTrainedLabel')}</p>
                 <p className="text-[#F4F8F5] font-black">{training.trained_models.length}</p>
               </div>
             </div>
             <div className="mt-3">
-              <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">Results</p>
+              <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider mb-2">{t('trainingResultsLabel')}</p>
               <div className="space-y-1">
                 {training.trained_models.map((m) => {
                   const isBest = m.name === training.best_model;
@@ -326,8 +326,8 @@ export const ModelComparisonDashboard: React.FC = () => {
         <div className="flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-[#F4B740] flex-shrink-0 mt-0.5" />
           <p className="text-[#A9BDB1] leading-relaxed">
-            <span className="font-bold text-[#F4B740] uppercase tracking-wider">Model Training.</span>
-            Training fits candidate regressors on the historical irrigation dataset and exports the best model as `irrigation_regressor.joblib`. Training may take several minutes depending on dataset size.
+            <span className="font-bold text-[#F4B740] uppercase tracking-wider">{t('modelTrainingWordLabel')}.</span>
+            {t('trainingDescText')}
           </p>
         </div>
       </div>

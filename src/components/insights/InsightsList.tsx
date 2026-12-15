@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { localizedRecommendation } from '../../i18n/seedText';
 import { Recommendation } from '../../types';
 import {
   Lightbulb,
@@ -22,7 +23,7 @@ export const InsightsList: React.FC<InsightsListProps> = ({
   recommendations,
   onNavigateTab,
 }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
 
   const getTypeIcon = (type: Recommendation['type']) => {
     switch (type) {
@@ -64,7 +65,7 @@ export const InsightsList: React.FC<InsightsListProps> = ({
       default:
         return (
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-500/15 text-sky-400 border border-sky-500/30">
-            Advisory
+            {t('advisoryWordLabel')}
           </span>
         );
     }
@@ -103,7 +104,9 @@ export const InsightsList: React.FC<InsightsListProps> = ({
             <p className="text-sm font-bold text-[#A9BDB1]">{t('noInsights')}</p>
           </div>
         ) : (
-          recommendations.map((rec) => (
+          recommendations.map((rec) => {
+            const text = localizedRecommendation(rec, t);
+            return (
             <div
               key={rec.id}
               className="bg-[#17332A] rounded-3xl p-5 sm:p-6 shadow-xl border border-[#244D3F] hover:border-[#64D995]/50 transition-all flex flex-col justify-between"
@@ -115,32 +118,33 @@ export const InsightsList: React.FC<InsightsListProps> = ({
                       {getTypeIcon(rec.type)}
                     </div>
                     <h4 className="font-extrabold text-sm sm:text-base text-[#F4F8F5]">
-                      {rec.title}
+                      {text.title}
                     </h4>
                   </div>
                   {getSeverityBadge(rec.severity)}
                 </div>
 
                 <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium leading-relaxed mt-2">
-                  {rec.message}
+                  {text.message}
                 </p>
               </div>
 
               <div className="mt-5 pt-3 border-t border-[#244D3F]/70 flex items-center justify-between">
                 <span className="text-[11px] text-[#A9BDB1] font-semibold">
-                  Local smart rule insight
+                  {t('localSmartRuleInsightText')}
                 </span>
 
                 <button
                   onClick={() => handleAction(rec)}
                   className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] hover:from-[#359d63] hover:to-[#247c4b] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md transition-transform active:scale-95 cursor-pointer"
                 >
-                  <span>{rec.actionText || t('recommendationAction')}</span>
+                  <span>{text.actionText || t('recommendationAction')}</span>
                   <ArrowRight className="w-3.5 h-3.5 text-[#F4B740]" />
                 </button>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

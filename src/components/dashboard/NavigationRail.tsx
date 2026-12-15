@@ -39,15 +39,15 @@ export const NavigationRail: React.FC<NavigationRailProps> = ({
 
   const navItems = [
     { id: 'dashboard', label: t('navDashboard'), icon: LayoutDashboard },
-    { id: 'calendar', label: 'Calendar', icon: Calendar },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
-    { id: 'tools', label: 'Tools', icon: Wrench },
-    { id: 'devices', label: 'Devices', icon: Radio },
+    { id: 'calendar', label: t('navCalendar'), icon: Calendar },
+    { id: 'messages', label: t('navMessages'), icon: MessageSquare },
+    { id: 'tools', label: t('navTools'), icon: Wrench },
+    { id: 'devices', label: t('navDevices'), icon: Radio },
   ];
 
   const bottomItems = [
-    { id: 'help', label: 'Help', icon: HelpCircle, onClick: () => {} },
-    { id: 'profile', label: 'Profile', icon: User, onClick: () => onNavigateTab('profile') },
+    { id: 'help', label: t('navHelp'), icon: HelpCircle, onClick: () => {} },
+    { id: 'profile', label: t('navProfile'), icon: User, onClick: () => onNavigateTab('profile') },
     { id: 'logout', label: t('logout'), icon: LogOut, onClick: onLogout },
   ];
 
@@ -55,7 +55,7 @@ export const NavigationRail: React.FC<NavigationRailProps> = ({
     <aside className="fixed top-0 left-0 z-40 h-screen w-18 bg-[#183d2b] border-r border-[#202a23]/50 flex flex-col">
       {/* Logo / Brand */}
       <div className="flex items-center justify-center h-16 border-b border-[#202a23]/30 px-3">
-        <a href="/" className="flex items-center gap-2" aria-label="FarmVeda Home">
+        <a href="/" className="flex items-center gap-2" aria-label={t('farmHomeLabel')}>
           <div className="w-8 h-8 rounded-xl bg-[#183d2b] flex items-center justify-center">
             <Sprout className="w-5 h-5 text-[#e4ebe1]" strokeWidth={2} />
           </div>
@@ -66,7 +66,7 @@ export const NavigationRail: React.FC<NavigationRailProps> = ({
       </div>
 
       {/* Navigation Items */}
-      <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto" aria-label="Main navigation">
+      <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto" aria-label={t('mainNavigationLabel')}>
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
@@ -100,7 +100,7 @@ export const NavigationRail: React.FC<NavigationRailProps> = ({
       <button
         onClick={onOpenAssistant}
         className="mx-4 mb-4 p-3 rounded-2xl bg-gradient-to-br from-[#347b4c] to-[#183d2b] text-[#f7f6f0] flex items-center gap-3 transition-all hover:from-[#347b4c]/90 hover:to-[#183d2b]/90 active:scale-[0.98] shadow-lg shadow-[#183d2b]/30"
-        aria-label="Open Survam AI Assistant"
+        aria-label={t('openAssistantLabel')}
       >
         <div className="w-10 h-10 rounded-xl bg-[#f7f6f0]/10 flex items-center justify-center">
           <svg className="w-5 h-5 text-[#e4d5a6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -110,7 +110,7 @@ export const NavigationRail: React.FC<NavigationRailProps> = ({
         </div>
         <div className="flex-1 text-left">
           <p className="font-bold text-sm">Survam AI</p>
-          <p className="text-[11px] opacity-70">Voice Assistant</p>
+          <p className="text-[11px] opacity-70">{t('voiceAssistantLabel')}</p>
         </div>
       </button>
 

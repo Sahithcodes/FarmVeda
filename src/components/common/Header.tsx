@@ -52,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateTab,
   isOnline,
 }) => {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, locale } = useLanguage();
   const { currentUser, logout } = useAuth();
   const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -86,6 +86,8 @@ export const Header: React.FC<HeaderProps> = ({
     farmId: string;
     fieldId: string;
     actionTab: string;
+    code?: string;
+    params?: Record<string, string | number>;
   }>>([]);
   const [notificationMenuOpen, setNotificationMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,6 +107,8 @@ export const Header: React.FC<HeaderProps> = ({
       farmId: string;
       fieldId: string;
       actionTab: string;
+      code?: string;
+      params?: Record<string, string | number>;
     }> = [];
 
     const now = new Date().toISOString();
@@ -124,6 +128,8 @@ export const Header: React.FC<HeaderProps> = ({
             id: `alert-moisture-low-${field.id}`,
             title: 'Low Soil Moisture',
             message: `${field.name || field.fieldName}: Soil moisture at ${latestFieldReading.soilMoisture}% (target: ${TARGET_LOW}–${TARGET_HIGH}%)`,
+            code: 'localLowMoisture',
+            params: { field: field.name || field.fieldName || '', value: latestFieldReading.soilMoisture, low: TARGET_LOW, high: TARGET_HIGH },
             severity: latestFieldReading.soilMoisture < 30 ? 'critical' : 'warning',
             type: 'moisture',
             timestamp: now,
@@ -137,6 +143,8 @@ export const Header: React.FC<HeaderProps> = ({
             id: `alert-moisture-high-${field.id}`,
             title: 'High Soil Moisture',
             message: `${field.name || field.fieldName}: Soil moisture at ${latestFieldReading.soilMoisture}% (target: ${TARGET_LOW}–${TARGET_HIGH}%)`,
+            code: 'localHighMoisture',
+            params: { field: field.name || field.fieldName || '', value: latestFieldReading.soilMoisture, low: TARGET_LOW, high: TARGET_HIGH },
             severity: 'warning',
             type: 'moisture',
             timestamp: now,
@@ -155,6 +163,8 @@ export const Header: React.FC<HeaderProps> = ({
             id: `alert-sensor-offline-${sensor.id}`,
             title: 'Sensor Offline',
             message: `${sensor.sensorName || sensor.sensorCode} on ${field.name || field.fieldName} is offline`,
+            code: 'localSensorOffline',
+            params: { sensor: sensor.sensorName || sensor.sensorCode || '', field: field.name || field.fieldName || '' },
             severity: 'warning',
             type: 'sensor',
             timestamp: now,
@@ -171,6 +181,8 @@ export const Header: React.FC<HeaderProps> = ({
               id: `alert-sensor-stale-${sensor.id}`,
               title: 'Sensor Data Stale',
               message: `${sensor.sensorName || sensor.sensorCode} on ${field.name || field.fieldName} hasn't reported in ${Math.round(hoursSinceUpdate)} hours`,
+              code: 'localSensorStale',
+              params: { sensor: sensor.sensorName || sensor.sensorCode || '', field: field.name || field.fieldName || '', hours: Math.round(hoursSinceUpdate) },
               severity: 'info',
               type: 'sensor',
               timestamp: now,
@@ -189,6 +201,8 @@ export const Header: React.FC<HeaderProps> = ({
           id: `alert-irrigation-soon-${field.id}`,
           title: 'Irrigation Recommended',
           message: `${field.name || field.fieldName}: Irrigation needed within 6 hours (${fieldIrrigationSchedule.predicted_irrigation_minutes || '—'} min, ${Math.round((fieldIrrigationSchedule.irrigation_probability || 0) * 100)}% probability)`,
+          code: 'localIrrigationSoon',
+          params: { field: field.name || field.fieldName || '', minutes: fieldIrrigationSchedule.predicted_irrigation_minutes || '—', probability: Math.round((fieldIrrigationSchedule.irrigation_probability || 0) * 100) },
           severity: 'warning',
           type: 'irrigation',
           timestamp: now,
@@ -216,6 +230,8 @@ export const Header: React.FC<HeaderProps> = ({
               id: `alert-activity-overdue-${activity.id}`,
               title: 'Activity Overdue',
               message: `${activity.title} for ${field.name || field.fieldName} was due at ${activity.time} and is not completed`,
+              code: 'localActivityOverdue',
+              params: { activity: activity.title || '', field: field.name || field.fieldName || '', time: activity.time || '' },
               severity: 'warning',
               type: 'schedule',
               timestamp: now,
@@ -229,6 +245,8 @@ export const Header: React.FC<HeaderProps> = ({
               id: `alert-activity-due-${activity.id}`,
               title: 'Activity Due Today',
               message: `${activity.title} for ${field.name || field.fieldName} is scheduled for ${activity.time}`,
+              code: 'localActivityDue',
+              params: { activity: activity.title || '', field: field.name || field.fieldName || '', time: activity.time || '' },
               severity: 'info',
               type: 'schedule',
               timestamp: now,
@@ -266,6 +284,28 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     generateAlerts();
   }, [generateAlerts]);
+
+  const localAlertText = (n: (typeof notifications)[number]): { title: string; message: string } => {
+    const p = n.params || {};
+    switch (n.code) {
+      case 'localLowMoisture':
+        return { title: t('localLowMoistureTitle'), message: t('localLowMoistureMessage', undefined, p) };
+      case 'localHighMoisture':
+        return { title: t('localHighMoistureTitle'), message: t('localHighMoistureMessage', undefined, p) };
+      case 'localSensorOffline':
+        return { title: t('localSensorOfflineTitle'), message: t('localSensorOfflineMessage', undefined, p) };
+      case 'localSensorStale':
+        return { title: t('localSensorStaleTitle'), message: t('localSensorStaleMessage', undefined, p) };
+      case 'localIrrigationSoon':
+        return { title: t('localIrrigationSoonTitle'), message: t('localIrrigationSoonMessage', undefined, p) };
+      case 'localActivityOverdue':
+        return { title: t('localActivityOverdueTitle'), message: t('localActivityOverdueMessage', undefined, p) };
+      case 'localActivityDue':
+        return { title: t('localActivityDueTitle'), message: t('localActivityDueMessage', undefined, p) };
+      default:
+        return { title: n.title, message: n.message };
+    }
+  };
 
   // Get user initials
   const getInitials = (name: string) => {
@@ -409,7 +449,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </p>
                     {farms.length > 0 && (
                       <p className="text-xs mt-1 fv-wrap">
-                        Add fields from the Farms section
+                        {t('addFieldsFromFarms')}
                       </p>
                     )}
                   </div>
@@ -426,8 +466,8 @@ export const Header: React.FC<HeaderProps> = ({
               className="fv-header-chip p-2"
               aria-expanded={helpMenuOpen}
               aria-haspopup="menu"
-              aria-label="Help & Support"
-              title="Help & Support"
+              aria-label={t('helpSupport')}
+              title={t('helpSupport')}
             >
               <HelpCircle className="w-5 h-5 flex-shrink-0" />
             </button>
@@ -437,7 +477,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="fv-header-menu absolute right-0 mt-2 w-[280px] rounded-2xl shadow-2xl border py-2 z-50 overflow-hidden animate-fade-in"
               >
                 <div className="px-3 py-2 fv-thin-divider mb-2">
-                  <h3 className="text-sm font-bold fv-wrap">Help & Support</h3>
+                  <h3 className="text-sm font-bold fv-wrap">{t('helpSupport')}</h3>
                 </div>
                 <div className="py-1">
                   <button
@@ -446,7 +486,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="fv-header-menu-item fv-wrap"
                   >
                     <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-                    <span>Privacy Information</span>
+                    <span>{t('privacyInfo')}</span>
                   </button>
                   <button
                     type="button"
@@ -454,7 +494,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="fv-header-menu-item fv-wrap"
                   >
                     <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-                    <span>Terms of Use</span>
+                    <span>{t('termsOfUse')}</span>
                   </button>
                   <button
                     type="button"
@@ -462,12 +502,12 @@ export const Header: React.FC<HeaderProps> = ({
                     className="fv-header-menu-item fv-wrap"
                   >
                     <Globe className="w-4 h-4 flex-shrink-0" />
-                    <span>GitHub Repository</span>
+                    <span>{t('githubRepo')}</span>
                   </button>
                 </div>
                 <div className="px-3 py-2 fv-thin-divider mt-2 text-center">
                   <p className="text-xs fv-wrap">
-                    FarmVeda is a project demonstration. For technical support, please refer to the documentation.
+                    {t('helpDemoNote')}
                   </p>
                 </div>
               </div>
@@ -481,9 +521,9 @@ export const Header: React.FC<HeaderProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search farms, fields, sensors..."
+              placeholder={t('searchFarmsFieldsSensors')}
               className="fv-input pl-10 pr-4 w-full md:w-[240px] text-sm"
-              aria-label="Search farms, fields, sensors..."
+              aria-label={t('searchFarmsFieldsSensors')}
             />
           </div>
 
@@ -495,8 +535,8 @@ export const Header: React.FC<HeaderProps> = ({
               className="fv-header-chip p-2"
               aria-expanded={notificationMenuOpen}
               aria-haspopup="menu"
-              aria-label="Notifications"
-              title="Notifications"
+              aria-label={t('notificationsTitle')}
+              title={t('notificationsTitle')}
             >
               <Bell className="w-5 h-5 flex-shrink-0" />
               {unreadNotificationCount > 0 && (
@@ -511,23 +551,23 @@ export const Header: React.FC<HeaderProps> = ({
                 className="fv-header-menu absolute right-0 mt-2 w-[320px] rounded-2xl shadow-2xl border py-2 z-50 overflow-hidden animate-fade-in"
               >
                 <div className="px-3 py-2 fv-thin-divider mb-2 flex items-center justify-between">
-                  <h3 className="text-sm font-bold fv-wrap">Notifications</h3>
+                  <h3 className="text-sm font-bold fv-wrap">{t('notificationsTitle')}</h3>
                   {unreadNotificationCount > 0 && (
                     <button
                       onClick={() => markAllNotificationsRead()}
                       className="text-xs font-bold text-[#2F6B3A] hover:underline"
                     >
-                      Mark all as read
+                      {t('markAllRead')}
                     </button>
                   )}
                 </div>
                 <div className="py-1 max-h-[300px] overflow-y-auto">
                   {notifications.length === 0 ? (
                     <div className="px-4 py-6 text-center">
-                      <p className="text-sm fv-wrap text-[#5E6A57]">No notifications</p>
+                      <p className="text-sm fv-wrap text-[#5E6A57]">{t('noNotifications')}</p>
                     </div>
                   ) : (
-                    <ul role="listbox" aria-label="Notifications">
+                    <ul role="listbox" aria-label={t('notificationsTitle')}>
                       {notifications.slice(0, 5).map((n) => (
                         <li key={n.id}>
                           <button
@@ -540,15 +580,15 @@ export const Header: React.FC<HeaderProps> = ({
                               <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${n.severity === 'critical' ? 'bg-[#B3412E]' : n.severity === 'warning' ? 'bg-[#C98A1B]' : 'bg-[#2F6B3A]'}`} />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-sm font-medium text-[#1F2A1C] truncate">{n.title}</span>
+                                  <span className="text-sm font-medium text-[#1F2A1C] truncate">{localAlertText(n).title}</span>
                                   {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B3A]" />}
                                 </div>
-                                <div className="text-xs text-[#5E6A57] truncate">{n.message}</div>
+                                <div className="text-xs text-[#5E6A57] truncate">{localAlertText(n).message}</div>
                                 <div className="flex items-center gap-1 mt-1 text-[10px] text-[#5E6A57]">
                                   <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${n.severity === 'critical' ? 'bg-[#B3412E]/20 text-[#B3412E]' : n.severity === 'warning' ? 'bg-[#C98A1B]/20 text-[#C98A1B]' : 'bg-[#2F6B3A]/20 text-[#2F6B3A]'}`}>
-                                    {n.severity}
+                                    {n.severity === 'critical' ? t('severityCriticalWord') : n.severity === 'warning' ? t('severityWarningWord') : t('severityInfoWord')}
                                   </span>
-                                  <span>{new Date(n.timestamp).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                                  <span>{new Date(n.timestamp).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
                               </div>
                             </div>
@@ -563,7 +603,7 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={() => { setNotificationMenuOpen(false); onNavigateTab('alerts'); }}
                     className="fv-header-menu-item fv-wrap justify-center"
                   >
-                    <span>View all alerts</span>
+                    <span>{t('viewAllAlerts')}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -579,7 +619,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="fv-header-chip"
               aria-expanded={langMenuOpen}
               aria-haspopup="listbox"
-              aria-label="Language"
+              aria-label={t('languageLabel')}
             >
               <Globe className="w-4 h-4 flex-shrink-0" />
               <span className="fv-wrap hidden md:inline">
@@ -598,7 +638,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div
                 className="fv-header-menu absolute right-0 mt-2 w-[160px] rounded-2xl shadow-2xl border py-2 z-50 overflow-hidden animate-fade-in"
               >
-                <ul role="listbox" aria-label="Language">
+                <ul role="listbox" aria-label={t('languageLabel')}>
                   {[
                     { id: 'en', label: 'English' },
                     { id: 'hi', label: 'हिंदी (Hindi)' },
@@ -633,7 +673,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="fv-header-chip"
                 aria-expanded={profileMenuOpen}
                 aria-haspopup="menu"
-                aria-label="User menu"
+                aria-label={t('userMenuLabel')}
               >
                 <div className="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold" style={{
                   backgroundColor: 'var(--fv-surface)',
@@ -681,7 +721,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="fv-header-menu-item fv-wrap"
                     >
                       <User className="w-4 h-4 flex-shrink-0" />
-                      <span>My Profile</span>
+                      <span>{t('myProfile')}</span>
                     </button>
                     <button
                       type="button"
@@ -689,7 +729,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="fv-header-menu-item fv-wrap"
                     >
                       <Settings className="w-4 h-4 flex-shrink-0" />
-                      <span>Account Settings</span>
+                      <span>{t('accountSettings')}</span>
                     </button>
                   </div>
 
@@ -703,7 +743,7 @@ export const Header: React.FC<HeaderProps> = ({
                       style={{ color: '#C0392B' }}
                     >
                       <LogOut className="w-4 h-4 flex-shrink-0" style={{ color: '#C0392B' }} />
-                      <span>Sign Out</span>
+                      <span>{t('logout')}</span>
                     </button>
                   </div>
                 </div>
@@ -716,7 +756,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onOpenAssistant}
             className="fv-btn-survam"
-            aria-label="Open Survam AI Assistant"
+            aria-label={t('openAssistantLabel')}
           >
             <span className="w-4 h-4 relative">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4" style={{ animationDuration: '6s' }}>

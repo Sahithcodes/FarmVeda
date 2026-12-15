@@ -340,7 +340,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                     value={farmerName}
                     onChange={(e) => setFarmerName(e.target.value)}
                     required
-                    placeholder="e.g. Ramesh Patel"
+                    placeholder={t('fullNamePlaceholder')}
                     className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                   />
                   <User className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -357,7 +357,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                     value={farmName}
                     onChange={(e) => setFarmName(e.target.value)}
                     required
-                    placeholder="e.g. Kaveri Organic Farm"
+                    placeholder={`${t('exampleWordLabel')} Kaveri Organic Farm`}
                     className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                   />
                   <Sprout className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -376,7 +376,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     required
-                    placeholder="e.g. Main Road, Mandya"
+                    placeholder={`${t('exampleWordLabel')} Main Road, Mandya`}
                     className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                   />
                   <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -391,7 +391,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                   type="text"
                   value={village}
                   onChange={(e) => setVillage(e.target.value)}
-                  placeholder="e.g. Mandya Rural"
+                  placeholder={`${t('exampleWordLabel')} Mandya Rural`}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                 />
               </div>
@@ -404,7 +404,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                   type="text"
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  placeholder="e.g. Mandya / Mysuru"
+                  placeholder={`${t('exampleWordLabel')} Mandya / Mysuru`}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                 />
               </div>
@@ -419,7 +419,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                   type="text"
                   value={state}
                   onChange={(e) => setState(e.target.value)}
-                  placeholder="e.g. Karnataka"
+                  placeholder={`${t('exampleWordLabel')} Karnataka`}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                 />
               </div>
@@ -466,7 +466,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                   type="tel"
                   value={contactNumber}
                   onChange={(e) => setContactNumber(e.target.value)}
-                  placeholder="e.g. +91 98765 43210"
+                  placeholder={`${t('exampleWordLabel')} +91 98765 43210`}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                 />
                 <Phone className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -488,7 +488,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                     value={latitude}
                     onChange={(e) => setLatitude(e.target.value)}
                     required
-                    placeholder="-90 to 90"
+                    placeholder={t('latRangePlaceholder', undefined, { min: -90, max: 90 })}
                     className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
                   />
                   <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -508,7 +508,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                     value={longitude}
                     onChange={(e) => setLongitude(e.target.value)}
                     required
-                    placeholder="-180 to 180"
+                    placeholder={t('latRangePlaceholder', undefined, { min: -180, max: 180 })}
                     className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
                   />
                   <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -527,7 +527,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                   ) : (
                     <>
                       <Target className="w-4 h-4" />
-                      <span className="ml-1">Use My Location</span>
+                      <span className="ml-1">{t('useMyLocationLabel')}</span>
                     </>
                   )}
                 </button>
@@ -596,7 +596,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                         value={draft.name}
                         onChange={(e) => handleFieldChange(index, 'name', e.target.value)}
                         required
-                        placeholder="e.g. North Block"
+                        placeholder={`${t('exampleWordLabel')} North Block`}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
                       />
                     </div>
@@ -630,7 +630,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
 
                     <div>
                       <label className="block text-[11px] font-bold text-[#A9BDB1] mb-1">
-                        Flow Rate (L/h)
+                        {t('flowRateLabel')}
                       </label>
                       <input
                         type="number"
@@ -726,7 +726,7 @@ export const FarmRegistrationForm: React.FC<FarmRegistrationFormProps> = ({
                       type="text"
                       value={draft.description}
                       onChange={(e) => handleFieldChange(index, 'description', e.target.value)}
-                      placeholder="e.g. Certified organic plot, drip-fertigation enabled"
+                      placeholder={`${t('exampleWordLabel')} Certified organic plot, drip-fertigation enabled`}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#244D3F] text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
                     />
                   </div>

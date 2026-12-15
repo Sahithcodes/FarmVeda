@@ -40,7 +40,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const STORAGE_KEY = 'farmveda_auth_session';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { setLanguage } = useLanguage();
+  const { language, setLanguage } = useLanguage();
+  const storedLanguageChoice = (): Language | undefined => {
+    const saved = localStorage.getItem('farmveda_language');
+    return saved === 'hi' || saved === 'kn' || saved === 'en' ? saved : undefined;
+  };
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [authScreen, setAuthScreen] = useState<'login' | 'signup' | 'forgot_password'>('login');
@@ -112,9 +116,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               user = undefined;
             }
             if (user) {
+              const stored = storedLanguageChoice();
+              const effective = stored || user.preferredLanguage;
+              if (effective && effective !== user.preferredLanguage) {
+                user = { ...user, preferredLanguage: effective };
+                dbService.updateUser(user.id, { preferredLanguage: effective }).catch(() => undefined);
+                if (apiClient.configured) apiClient.updateMe({ preferred_language: effective }).catch(() => undefined);
+              }
               setCurrentUser(user);
-              if (user.preferredLanguage) {
-                setLanguage(user.preferredLanguage);
+              if (effective) {
+                setLanguage(effective);
               }
             } else {
               // Stale session
@@ -132,6 +143,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     initAuth();
   }, [setLanguage]);
+
+  // Persist a language change made in the UI to the user profile
+  useEffect(() => {
+    if (!currentUser) return;
+    if (currentUser.preferredLanguage === language) return;
+    const uid = currentUser.id;
+    dbService.updateUser(uid, { preferredLanguage: language }).catch(() => undefined);
+    if (apiClient.configured) apiClient.updateMe({ preferred_language: language }).catch(() => undefined);
+    setCurrentUser((u) => (u && u.id === uid ? { ...u, preferredLanguage: language } : u));
+    // Runs only when the UI language changes; the profile value is read from the current render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
 
   // Login handler
   const login = async (
@@ -161,8 +184,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             };
             await dbService.createUser(profile);
           }
-          const updated = { ...profile, lastLoginAt: new Date().toISOString() };
-          await dbService.updateUser(remote.id, { lastLoginAt: updated.lastLoginAt });
+          const effectiveLanguage = storedLanguageChoice() || remote.preferred_language || profile.preferredLanguage || 'en';
+          const updated = { ...profile, preferredLanguage: effectiveLanguage, lastLoginAt: new Date().toISOString() };
+          await dbService.updateUser(remote.id, { lastLoginAt: updated.lastLoginAt, preferredLanguage: effectiveLanguage });
+          if (remote.preferred_language !== effectiveLanguage) {
+            apiClient.updateMe({ preferred_language: effectiveLanguage }).catch(() => undefined);
+          }
           const sessionData = JSON.stringify({ userId: remote.id, rememberMe, loggedInAt: new Date().toISOString() });
           if (rememberMe) { localStorage.setItem(STORAGE_KEY, sessionData); sessionStorage.removeItem(STORAGE_KEY); }
           else { sessionStorage.setItem(STORAGE_KEY, sessionData); localStorage.removeItem(STORAGE_KEY); }
@@ -182,12 +209,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: 'Incorrect password. Please try again.' };
       }
 
-      // Update last login
+      // Update last login (a language chosen before login wins over the saved profile value)
+      const effectiveLanguage = storedLanguageChoice() || user.preferredLanguage;
       const updatedUser: UserProfile = {
         ...user,
+        preferredLanguage: effectiveLanguage,
         lastLoginAt: new Date().toISOString(),
       };
-      await dbService.updateUser(user.id, { lastLoginAt: updatedUser.lastLoginAt });
+      await dbService.updateUser(user.id, { lastLoginAt: updatedUser.lastLoginAt, preferredLanguage: effectiveLanguage });
 
       // Save session
       const sessionData = JSON.stringify({ userId: user.id, rememberMe, loggedInAt: new Date().toISOString() });

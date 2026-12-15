@@ -25,7 +25,7 @@ interface FieldSharingProps {
 }
 
 export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
-  const { language } = useLanguage();
+  const { t } = useLanguage();
   const [shares, setShares] = useState<FieldShareItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
   };
 
   const handleRevoke = async (shareId: string) => {
-    if (!window.confirm('Revoke this field share?')) return;
+    if (!window.confirm(t('confirmRevokeShare'))) return;
     try {
       await apiClient.deleteFieldShare(fieldId, shareId);
       loadShares();
@@ -86,7 +86,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
     return (
       <div className="bg-[#17332A] rounded-3xl p-8 text-center border border-[#244D3F] shadow-xl">
         <RefreshCw className="w-8 h-8 text-[#64D995] animate-spin mb-3" />
-        <p className="text-xs text-[#A9BDB1]">Loading field access…</p>
+        <p className="text-xs text-[#A9BDB1]">{t('loadingFieldAccess')}</p>
       </div>
     );
   }
@@ -100,10 +100,10 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-[#64D995]" />
-            <span>Field Sharing</span>
+            <span>{t('fieldSharingTitle')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-            Share field access with family members or technicians
+            {t('shareFieldDesc')}
           </p>
         </div>
         <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-[#10251F] ${access.access === 'owner' ? 'text-[#64D995] border-[#64D995]' : 'text-[#F4B740] border-[#F4B740]'}`}>
@@ -116,7 +116,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
         <div className="flex items-center gap-3 mb-4">
           <User className="w-5 h-5 text-[#64D995]" />
           <div>
-            <div className="text-sm font-bold text-[#F4F8F5]">Your Access</div>
+            <div className="text-sm font-bold text-[#F4F8F5]">{t('yourAccessTitle')}</div>
             <div className="text-[10px] text-[#A9BDB1]">
               {access.access === 'owner' ? 'You own this field' : `Shared with you — ${roleLabel(access.role)} access`}
             </div>
@@ -124,16 +124,16 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
         </div>
         {access.access === 'owner' && (
           <div className="text-xs text-[#A9BDB1]/70">
-            <p className="mb-2">As the owner, you can share this field with others.</p>
+            <p className="mb-2">{t('ownerShareNote')}</p>
             <p className="mb-0">
-              <strong>View:</strong> Can see field data, moisture readings, and reports.{' '}
-              <strong>Manage:</strong> Can edit field details, add sensors, and manage irrigation.
+              <strong>{t('viewRoleLabel')}:</strong> Can see field data, moisture readings, and reports.{' '}
+              <strong>{t('manageRoleLabel')}:</strong> {t('manageRoleDesc')}
             </p>
           </div>
         )}
         {access.access === 'shared' && access.role === 'view' && (
           <div className="text-xs text-[#A9BDB1]/70">
-            <p className="mb-0">You have view-only access to this field. Contact the owner to request manage access.</p>
+            <p className="mb-0">{t('viewOnlyNote')}</p>
           </div>
         )}
       </div>
@@ -143,27 +143,27 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
         <div className="bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F] space-y-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-[#64D995]" />
-            <span>Share with someone</span>
+            <span>{t('shareWithSomeone')}</span>
           </h3>
           <form onSubmit={handleShare} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <div>
-              <label className="text-[10px] text-[#A9BDB1] block mb-1">User ID or Email</label>
+              <label className="text-[10px] text-[#A9BDB1] block mb-1">{t('userIdEmailLabel')}</label>
               <input
                 value={shareWithEmail}
                 onChange={(e) => setShareWithEmail(e.target.value)}
-                placeholder="e.g. technician@farmveda.in"
+                placeholder="technician@farmveda.in"
                 className="w-full px-3 py-2 rounded-xl bg-[#10251F] border border-[#244D3F] text-[#F4F8F5] text-xs focus:border-[#64D995] outline-none"
               />
             </div>
             <div>
-              <label className="text-[10px] text-[#A9BDB1] block mb-1">Role</label>
+              <label className="text-[10px] text-[#A9BDB1] block mb-1">{t('roleWordLabel')}</label>
               <select
                 value={shareRole}
                 onChange={(e) => setShareRole(e.target.value as 'view' | 'manage')}
                 className="w-full px-3 py-2 rounded-xl bg-[#10251F] border border-[#244D3F] text-[#F4F8F5] text-xs focus:border-[#64D995] outline-none"
               >
-                <option value="view">View</option>
-                <option value="manage">Manage</option>
+                <option value="view">{t('viewRoleLabel')}</option>
+                <option value="manage">{t('manageRoleLabel')}</option>
               </select>
             </div>
             <div className="sm:col-span-2">
@@ -171,7 +171,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
                 type="submit"
                 className="w-full py-2 rounded-xl text-sm font-bold text-white bg-[#2E8B57] hover:bg-[#1F6B41] transition-colors"
               >
-                Share Field
+                {t('shareFieldBtn')}
               </button>
             </div>
           </form>
@@ -188,7 +188,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <User className="w-4 h-4 text-[#64D995]" />
-            <span>Shared With</span>
+            <span>{t('sharedWithTitle')}</span>
           </h3>
           {isOwner && (
             <span className="text-[10px] text-[#A9BDB1] font-bold">{shares.length} share{shares.length !== 1 ? 's' : ''}</span>
@@ -198,7 +198,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
         {loading && (
           <div className="h-48 flex items-center justify-center text-sm text-[#A9BDB1]">
             <RefreshCw className="w-5 h-5 text-[#64D995] animate-spin mr-2" />
-            Loading shares…
+            {t('loadingShares')}
           </div>
         )}
 
@@ -207,12 +207,12 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
             {isOwner ? (
               <>
                 <Mail className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
-                <p className="text-sm text-[#A9BDB1]">No one has shared access to this field yet.</p>
+                <p className="text-sm text-[#A9BDB1]">{t('noSharesYet')}</p>
               </>
             ) : (
               <>
                 <ShieldCheck className="w-10 h-10 text-[#A9BDB1] mx-auto mb-3" />
-                <p className="text-sm text-[#A9BDB1]">You are the only person with access to this field.</p>
+                <p className="text-sm text-[#A9BDB1]">{t('onlyYouAccess')}</p>
               </>
             )}
           </div>
@@ -238,7 +238,7 @@ export const FieldSharing: React.FC<FieldSharingProps> = ({ fieldId }) => {
                   {isOwner && (
                     <button
                       onClick={() => handleRevoke(share.id)}
-                      className="p-1.5 rounded text-[#E45B5B] hover:bg-[#17332A] transition-colors" title="Revoke"
+                      className="p-1.5 rounded text-[#E45B5B] hover:bg-[#17332A] transition-colors" title={t('revokeShareTitle')}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>

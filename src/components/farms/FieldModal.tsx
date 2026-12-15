@@ -42,23 +42,23 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
     { id: 'Other', key: 'cropOther', emoji: '🌱' },
   ];
 
-  const growthStages: { id: string; label: string; emoji: string }[] = [
-    { id: 'planting', label: 'Planting / Sowing', emoji: '🌱' },
-    { id: 'emergence', label: 'Emergence', emoji: '🌿' },
-    { id: 'vegetative', label: 'Vegetative', emoji: '🌳' },
-    { id: 'flowering', label: 'Flowering', emoji: '🌸' },
-    { id: 'fruiting', label: 'Fruiting / Grain Fill', emoji: '🍇' },
-    { id: 'maturity', label: 'Maturity', emoji: '🌾' },
-    { id: 'harvest', label: 'Harvest / Senescence', emoji: '🚜' },
+  const growthStages: { id: string; labelKey: any; emoji: string }[] = [
+    { id: 'planting', labelKey: 'growthStagePlantingLabel', emoji: '🌱' },
+    { id: 'emergence', labelKey: 'growthStageEmergenceLabel', emoji: '🌿' },
+    { id: 'vegetative', labelKey: 'growthStageVegetativeLabel', emoji: '🌳' },
+    { id: 'flowering', labelKey: 'growthStageFloweringLabel', emoji: '🌸' },
+    { id: 'fruiting', labelKey: 'growthStageFruitingLabel', emoji: '🍇' },
+    { id: 'maturity', labelKey: 'growthStageMaturityLabel', emoji: '🌾' },
+    { id: 'harvest', labelKey: 'growthStageHarvestLabel', emoji: '🚜' },
   ];
 
-  const soils: { id: SoilType; key: any; desc: string }[] = [
-    { id: 'Clay', key: 'soilClay', desc: 'High water retention' },
-    { id: 'Loamy', key: 'soilLoamy', desc: 'Balanced fertility' },
-    { id: 'Sandy', key: 'soilSandy', desc: 'Fast draining' },
-    { id: 'Black Soil', key: 'soilBlack', desc: 'Deep moisture retention' },
-    { id: 'Red Soil', key: 'soilRed', desc: 'Iron rich, permeable' },
-    { id: 'Silt', key: 'soilSilt', desc: 'Fine nutrient texture' },
+  const soils: { id: SoilType; key: any; descKey: any }[] = [
+    { id: 'Clay', key: 'soilClay', descKey: 'soilDescClayText' },
+    { id: 'Loamy', key: 'soilLoamy', descKey: 'soilDescLoamyText' },
+    { id: 'Sandy', key: 'soilSandy', descKey: 'soilDescSandyText' },
+    { id: 'Black Soil', key: 'soilBlack', descKey: 'soilDescBlackText' },
+    { id: 'Red Soil', key: 'soilRed', descKey: 'soilDescRedText' },
+    { id: 'Silt', key: 'soilSilt', descKey: 'soilDescSiltText' },
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -94,7 +94,7 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
                 {field ? t('edit') : t('addNewField')}
               </h3>
               <p className="text-xs text-[#A9BDB1] font-medium">
-                Demarcate field plot and crop variety
+                {t('demarcateFieldText')}
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="e.g. North Paddy Block / Plot 3B"
+             placeholder={`${t('exampleWordLabel')} North Paddy Block / Plot 3B`}
               className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
             />
           </div>
@@ -166,7 +166,7 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
                     {t(soil.key)}
                   </div>
                   <div className={`text-[10px] mt-0.5 truncate ${soilType === soil.id ? 'text-[#64D995]' : 'text-[#A9BDB1]/70'}`}>
-                    {soil.desc}
+                    {t(soil.descKey)}
                   </div>
                 </button>
               ))}
@@ -192,7 +192,7 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
 
             <div>
               <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
-                Sowing Date
+                {t('sowingDateLabel')}
               </label>
               <div className="relative">
                 <input
@@ -225,7 +225,7 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
                   }`}
                 >
                   <span className="text-lg">{stage.emoji}</span>
-                  <span className="truncate leading-tight">{stage.label}</span>
+                  <span className="truncate leading-tight">{t(stage.labelKey)}</span>
                 </button>
               ))}
             </div>
@@ -234,7 +234,7 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
           {/* Measured Flow Rate */}
           <div>
             <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
-              Measured Flow Rate (L/h)
+              {t('flowRateMeasuredLabel')}
             </label>
             <div className="relative">
               <input
@@ -243,12 +243,12 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
                 min="0"
                 value={flowRateLph}
                 onChange={(e) => setFlowRateLph(e.target.value)}
-                placeholder="e.g. 2000"
+                placeholder={`${t('exampleWordLabel')} 2000`}
                 className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5]"
               />
               <Droplets className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
-            <p className="text-[10px] text-[#A9BDB1]/60 mt-1">Used to calculate pump runtime for irrigation scheduling.</p>
+            <p className="text-[10px] text-[#A9BDB1]/60 mt-1">{t('flowRateHintText')}</p>
           </div>
 
           {/* Link Sensor */}
@@ -262,10 +262,10 @@ const [flowRateLph, setFlowRateLph] = useState<number | string>(field?.flowRateL
                 onChange={(e) => setSensorId(e.target.value)}
                 className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] cursor-pointer"
               >
-                <option value="" className="bg-[#10251F] text-[#F4F8F5]">No sensor assigned (Manual readings)</option>
+                <option value="" className="bg-[#10251F] text-[#F4F8F5]">{t('noSensorAssignedText')}</option>
                 {sensors.map((s) => (
                   <option key={s.id} value={s.id} className="bg-[#10251F] text-[#F4F8F5]">
-                    📡 {s.sensorCode} ({s.status} • {s.batteryLevel}% battery)
+                    📡 {t('sensorOptionText', undefined, { code: s.sensorCode, status: s.status, battery: s.batteryLevel })}
                   </option>
                 ))}
               </select>

@@ -4,8 +4,9 @@ import { translations, TranslationKey } from './translations';
 
 interface LanguageContextType {
   language: Language;
+  locale: string;
   setLanguage: (lang: Language) => void;
-  t: (key: TranslationKey, fallback?: string) => string;
+  t: (key: TranslationKey, fallback?: string, params?: Record<string, string | number>) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -28,17 +29,23 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.lang = language;
   }, [language]);
 
-  const t = (key: TranslationKey, fallback?: string): string => {
+  const t = (key: TranslationKey, fallback?: string, params?: Record<string, string | number>): string => {
     const langDict = translations[language] || translations.en;
-    const value = langDict[key];
-    if (value) return value;
-    const enValue = translations.en[key];
-    if (enValue) return enValue;
-    return fallback || String(key);
+    let value = langDict[key];
+    if (!value) value = translations.en[key];
+    if (!value) value = fallback || String(key);
+    if (params) {
+      for (const [name, paramValue] of Object.entries(params)) {
+        value = value.split(`{${name}}`).join(String(paramValue));
+      }
+    }
+    return value;
   };
 
+  const locale = language === 'hi' ? 'hi-IN' : language === 'kn' ? 'kn-IN' : 'en-IN';
+
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, locale, setLanguage, t }}>
       {children}
     </LanguageContext.Provider>
   );

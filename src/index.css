@@ -851,7 +851,7 @@
 .fv-app h4,
 .fv-app h5,
 .fv-app h6 {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
   color: var(--fv-light-ink);
   font-weight: 700;
   line-height: 1.25;
@@ -900,7 +900,7 @@
 
 /* Large numbers use Fraunces */
 .fv-app .fv-big-number {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
   font-weight: 800;
   color: var(--fv-ink);
 }
@@ -956,7 +956,7 @@
   border: 1px solid var(--fv-leaf);
   background: var(--fv-leaf);
   color: #FFFFFF;
-  font-family: 'Public Sans', sans-serif;
+  font-family: 'Public Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -991,7 +991,7 @@
   border: 1px solid var(--fv-border);
   background: transparent;
   color: var(--fv-ink);
-  font-family: 'Public Sans', sans-serif;
+  font-family: 'Public Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -1025,7 +1025,7 @@
   border: 1px solid var(--fv-border);
   background: transparent;
   color: var(--fv-ink);
-  font-family: 'Public Sans', sans-serif;
+  font-family: 'Public Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -1058,7 +1058,7 @@
   border: 1px solid var(--fv-critical);
   background: var(--fv-critical);
   color: #FFFFFF;
-  font-family: 'Public Sans', sans-serif;
+  font-family: 'Public Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -1089,13 +1089,29 @@
   border: 1px solid var(--fv-border);
   background: var(--fv-surface);
   color: var(--fv-ink);
-  font-family: 'Public Sans', sans-serif;
+  font-family: 'Public Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   font-size: 16px;
 }
 .fv-app .fv-input:focus {
   outline: none;
   border-color: var(--fv-leaf);
   box-shadow: 0 0 0 3px rgba(47, 107, 58, 0.15);
+}
+
+/* Icon padding overrides so left/right icons don't overlap text */
+.fv-app .fv-input.pl-9 { padding-left: 2.25rem; }
+.fv-app .fv-input.pl-10 { padding-left: 2.5rem; }
+.fv-app .fv-input.pl-11 { padding-left: 2.75rem; }
+.fv-app .fv-input.pr-9 { padding-right: 2.25rem; }
+.fv-app .fv-input.pr-10 { padding-right: 2.5rem; }
+.fv-app .fv-input.pr-11 { padding-right: 2.75rem; }
+
+/* Hide browser clear button on search inputs */
+.fv-app input[type="search"]::-webkit-search-cancel-button,
+.fv-app input[type="search"]::-ms-clear,
+.fv-app input[type="search"]::-ms-reveal {
+  display: none;
+  appearance: none;
 }
 
 /* Select */
@@ -1108,7 +1124,7 @@
   border: 1px solid var(--fv-border);
   background: var(--fv-surface);
   color: var(--fv-ink);
-  font-family: 'Public Sans', sans-serif;
+  font-family: 'Public Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   font-size: 16px;
   appearance: none;
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%235E6A57'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3e%3c/svg%3e");
@@ -1175,7 +1191,7 @@
   font-size: 1.5rem;
 }
 .fv-app .fv-empty-title {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--fv-ink);
@@ -1239,7 +1255,7 @@
   font-size: 1.5rem;
 }
 .fv-app .fv-error-title {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--fv-ink);
@@ -1261,7 +1277,7 @@
   margin-bottom: 1.5rem;
 }
 .fv-app .fv-section-title {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--fv-ink);
@@ -1310,7 +1326,7 @@
   color: var(--fv-muted);
 }
 .fv-app .fv-stat-value {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 800;
   color: var(--fv-ink);
@@ -1696,4 +1712,110 @@
   background: var(--fv-border);
   border: none;
   margin: 0.5rem 0;
+}
+
+/* ========================================================================
+   Floating toast notifications (scoped to .fv-app only)
+   Replace the former full-width top banners. Toasts float above the
+   application content in the top-right corner below the header and never
+   take part in normal document flow.
+   ======================================================================== */
+
+.fv-app .fv-toast-container {
+  position: fixed;
+  top: 5.5rem;
+  right: 1.5rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  pointer-events: none;
+  width: 380px;
+  max-width: calc(100vw - 3rem);
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+.fv-app .fv-toast {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--fv-border);
+  background: var(--fv-surface);
+  color: var(--fv-ink);
+  box-shadow: 0 8px 24px rgba(2, 12, 8, 0.10), 0 2px 6px rgba(2, 12, 8, 0.06);
+  font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  animation: fv-toast-show 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fv-app .fv-toast--exiting {
+  animation: fv-toast-hide 200ms ease-in both;
+}
+
+.fv-app .fv-toast-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+}
+
+.fv-app .fv-toast--info .fv-toast-icon,
+.fv-app .fv-toast--success .fv-toast-icon { color: var(--fv-leaf); }
+.fv-app .fv-toast--error .fv-toast-icon { color: var(--fv-critical); }
+.fv-app .fv-toast--warning .fv-toast-icon { color: var(--fv-warning); }
+
+.fv-app .fv-toast-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--fv-ink);
+  overflow-wrap: anywhere;
+}
+
+.fv-app .fv-toast-close {
+  flex-shrink: 0;
+  margin-top: 1px;
+  padding: 0.25rem;
+  border: none;
+  background: transparent;
+  color: var(--fv-muted);
+  border-radius: 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.fv-app .fv-toast-close:hover {
+  background: rgba(47, 107, 58, 0.10);
+  color: var(--fv-leaf);
+}
+
+.fv-app .fv-toast-close:focus-visible {
+  outline: 3px solid var(--fv-leaf);
+  outline-offset: 2px;
+}
+
+@keyframes fv-toast-show {
+  from { opacity: 0; transform: translateX(22px) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fv-toast-hide {
+  to { opacity: 0; transform: translateX(14px); }
+}
+
+@media (max-width: 640px) {
+  .fv-app .fv-toast-container {
+    top: 4.5rem;
+    right: 1rem;
+    left: 1rem;
+    width: auto;
+    max-width: calc(100vw - 2rem);
+  }
 }

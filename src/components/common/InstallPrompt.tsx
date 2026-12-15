@@ -3,7 +3,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { Download, X, Smartphone } from 'lucide-react';
 
 export const InstallPrompt: React.FC = () => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -33,13 +33,7 @@ export const InstallPrompt: React.FC = () => {
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) {
-      alert(
-        language === 'hi'
-          ? 'ऐप इंस्टॉल करने के लिए अपने ब्राउज़र मेनू में "Add to Home screen" चुनें।'
-          : language === 'kn'
-          ? 'ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ಬ್ರೌಸರ್ ಮೆನುವಿನಲ್ಲಿ "Add to Home screen" ಆಯ್ಕೆಮಾಡಿ.'
-          : 'To install, open browser menu and select "Add to Home Screen" or "Install App".'
-      );
+      alert(t('pwaInstallMenuText'));
       return;
     }
 
@@ -70,18 +64,14 @@ export const InstallPrompt: React.FC = () => {
               {t('appName')}
             </h4>
             <p className="text-xs text-[#A9BDB1] mt-0.5 leading-snug">
-              {language === 'hi'
-                ? 'ऑफ़लाइन उपयोग के लिए होम स्क्रीन पर जोड़ें।'
-                : language === 'kn'
-                ? 'ಆಫ್‌ಲೈನ್ ಬಳಕೆಗಾಗಿ ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ ಸೇರಿಸಿ.'
-                : 'Install on Home Screen for offline farming companion.'}
+              {t('pwaInstallHintText')}
             </p>
           </div>
         </div>
         <button
           onClick={handleDismiss}
           className="text-[#A9BDB1] hover:text-white p-1 rounded-lg"
-          aria-label="Dismiss"
+          aria-label={t('dismissWordLabel')}
         >
           <X className="w-4 h-4" />
         </button>

@@ -29,13 +29,21 @@ interface UserProfileViewProps {
 }
 
 const PRESET_AVATARS = [
-  { id: 'rice-farmer', label: '🌾 Paddy Cultivator', icon: '🌾' },
-  { id: 'polyhouse-grower', label: '🍅 Polyhouse Grower', icon: '🍅' },
-  { id: 'tractor-specialist', label: '🚜 Mechanized Farming', icon: '🚜' },
-  { id: 'organic-grower', label: '🌿 Organic Planter', icon: '🌿' },
-  { id: 'smart-tech', label: '📡 Smart Agronomist', icon: '📡' },
-  { id: 'orchard-owner', label: '🍎 Orchard Manager', icon: '🍎' },
-];
+  { id: 'rice-farmer', labelKey: 'avatarPaddyLabel', icon: '🌾' },
+  { id: 'polyhouse-grower', labelKey: 'avatarPolyhouseLabel', icon: '🍅' },
+  { id: 'tractor-specialist', labelKey: 'avatarTractorLabel', icon: '🚜' },
+  { id: 'organic-grower', labelKey: 'avatarOrganicLabel', icon: '🌿' },
+  { id: 'smart-tech', labelKey: 'avatarSmartLabel', icon: '📡' },
+  { id: 'orchard-owner', labelKey: 'avatarOrchardLabel', icon: '🍎' },
+] as const;
+
+const DESIGNATION_LABEL_KEYS: Record<string, 'designationOwnerLabel' | 'designationSmallholderLabel' | 'designationCommercialLabel' | 'designationOrganicLabel' | 'designationAgronomistLabel'> = {
+  'Farm Owner & Manager': 'designationOwnerLabel',
+  'Smallholder Farmer': 'designationSmallholderLabel',
+  'Commercial Cultivator': 'designationCommercialLabel',
+  'Organic Grower': 'designationOrganicLabel',
+  'Agriculturalist / Agronomist': 'designationAgronomistLabel',
+};
 
 const DESIGNATIONS: FarmerDesignation[] = [
   'Farm Owner & Manager',
@@ -47,7 +55,7 @@ const DESIGNATIONS: FarmerDesignation[] = [
 
 export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenFarmDetails }) => {
   const { currentUser, updateProfile, changePassword, logout } = useAuth();
-  const { t, language, setLanguage } = useLanguage();
+  const { t, language, setLanguage, locale } = useLanguage();
 
   // Edit Profile Modal
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -97,13 +105,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
     setPwdError(null);
 
     if (newPwd !== confirmPwd) {
-      setPwdError('Passwords do not match.');
+      setPwdError(t('passwordsDoNotMatchText'));
       return;
     }
 
     const res = await changePassword(currentPwd, newPwd);
     if (!res.success) {
-      setPwdError(res.error || 'Failed to update password.');
+      setPwdError(res.error || t('failedUpdatePasswordText'));
     } else {
       setPwdModalOpen(false);
       setCurrentPwd('');
@@ -125,19 +133,19 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
   }
 
   const createdDateFormatted = currentUser.createdAt
-    ? new Date(currentUser.createdAt).toLocaleDateString([], {
+    ? new Date(currentUser.createdAt).toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
       })
-    : 'Registered Member';
+    : t('registeredMemberLabel');
 
   const lastLoginFormatted = currentUser.lastLoginAt
-    ? new Date(currentUser.lastLoginAt).toLocaleString([], {
+    ? new Date(currentUser.lastLoginAt).toLocaleString(locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
       })
-    : 'Active Now';
+    : t('activeNowLabel');
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16">
@@ -166,7 +174,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                   setEditModalOpen(true);
                 }}
                 className="absolute -bottom-1 -right-1 p-2 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] text-white shadow-md hover:scale-105 transition-transform border border-[#64D995]/40"
-                title="Change Avatar"
+                title={t('changeAvatarLabel')}
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
@@ -179,7 +187,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                   {currentUser.fullName}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#2E8B57]/20 text-[#64D995] text-xs font-bold border border-[#2E8B57]/40">
-                  {currentUser.designation || 'Farm Owner & Manager'}
+                  {currentUser.designation ? t(DESIGNATION_LABEL_KEYS[currentUser.designation] || 'designationOwnerLabel') : t('designationOwnerLabel')}
                 </span>
               </div>
               <p className="text-sm text-[#A9BDB1] font-mono">
@@ -280,13 +288,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
               </h3>
             </div>
             <p className="text-xs text-[#A9BDB1]">
-              Change the interface and Survam AI voice guidance language.
+              {t('languageChangeHintText')}
             </p>
             <div className="space-y-2">
               {[
-                { id: 'en', label: 'English', desc: 'Default agricultural terms' },
-                { id: 'hi', label: 'हिंदी', desc: 'सरल हिंदी भाषा' },
-                { id: 'kn', label: 'ಕನ್ನಡ', desc: 'ರೈತಸ್ನೇಹಿ ಕನ್ನಡ' },
+                { id: 'en', label: 'English', descKey: 'languageOptionEnDesc' },
+                { id: 'hi', label: 'हिंदी', descKey: 'languageOptionHiDesc' },
+                { id: 'kn', label: 'ಕನ್ನಡ', descKey: 'languageOptionKnDesc' },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -299,7 +307,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                 >
                   <div>
                     <p className="text-sm font-bold text-[#F4F8F5]">{item.label}</p>
-                    <p className="text-[11px] text-[#A9BDB1]">{item.desc}</p>
+                    <p className="text-[11px] text-[#A9BDB1]">{t(item.descKey as 'languageOptionEnDesc')}</p>
                   </div>
                   {language === item.id && (
                     <CheckCircle2 className="w-4 h-4 text-[#64D995]" />
@@ -313,13 +321,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
           <div className="fv-dark-surface p-5 rounded-3xl bg-[#10251F] text-[#F4F8F5] space-y-3 shadow-lg border border-[#244D3F]">
             <div className="flex items-center gap-2 text-[#64D995]">
               <ShieldCheck className="w-5 h-5" />
-              <h4 className="text-sm font-bold">Local Data Guarantee</h4>
+              <h4 className="text-sm font-bold">{t('localDataGuaranteeTitle')}</h4>
             </div>
             <p className="text-xs text-[#A9BDB1] leading-relaxed">
-              Your farm records, plots, and credentials stay entirely inside your device’s local IndexedDB. Passwords are cryptographically transformed with Web Crypto API SHA-256 before local saving.
+              {t('localDataGuaranteeText')}
             </p>
             <div className="pt-2 text-[11px] font-mono text-[#64D995]/80">
-              Device User ID: {currentUser.id}
+              {t('deviceUserIdLabel', undefined, { id: currentUser.id })}
             </div>
           </div>
         </div>
@@ -335,7 +343,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                 </h3>
               </div>
               <span className="text-xs font-semibold text-[#A9BDB1]">
-                Associated with your account
+                {t('associatedWithAccountText')}
               </span>
             </div>
 
@@ -356,16 +364,16 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                         {f.name || f.farmName}
                       </h4>
                       <span className="px-2 py-0.5 rounded-full bg-[#1D4033] text-[#64D995] text-[11px] font-bold border border-[#244D3F]">
-                        {f.totalArea} {f.areaUnit || 'Acres'}
+                        {f.totalArea} {f.areaUnit || t('acresWordLabel')}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-[#A9BDB1]">
                       <MapPin className="w-3 h-3 text-[#64D995] flex-shrink-0" />
-                      <span className="truncate">{f.location || f.village || 'Local Farm'}</span>
+                      <span className="truncate">{f.location || f.village || t('localFarmLabel')}</span>
                     </div>
                     {f.contactNumber && (
                       <p className="text-[11px] text-[#A9BDB1]/70">
-                        Contact: {f.contactNumber}
+                        {t('contactWordLabel')}: {f.contactNumber}
                       </p>
                     )}
                   </div>
@@ -409,7 +417,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                           ? 'bg-[#1D4033] border-2 border-[#64D995] scale-105'
                           : 'bg-[#0B1713]/80 border border-[#244D3F] hover:border-[#64D995]/50'
                       }`}
-                      title={av.label}
+                      title={t(av.labelKey)}
                     >
                       <span>{av.icon}</span>
                     </button>
@@ -455,7 +463,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                   >
                     {DESIGNATIONS.map((d) => (
                       <option key={d} value={d} className="bg-[#10251F] text-[#F4F8F5]">
-                        {d}
+                        {t(DESIGNATION_LABEL_KEYS[d] || 'designationOwnerLabel')}
                       </option>
                     ))}
                   </select>
@@ -565,7 +573,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                   required
                   value={newPwd}
                   onChange={(e) => setNewPwd(e.target.value)}
-                  placeholder="Min 8 chars, 1 uppercase, 1 number"
+                  placeholder={t('newPasswordRulesPlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
                 />
               </div>
@@ -579,7 +587,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ farms, onOpenF
                   required
                   value={confirmPwd}
                   onChange={(e) => setConfirmPwd(e.target.value)}
-                  placeholder="Re-enter new password"
+                  placeholder={t('reenterNewPasswordPlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
                 />
               </div>

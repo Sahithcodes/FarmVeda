@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -11,6 +12,7 @@ export const Logo: React.FC<LogoProps> = ({
   showTagline = false,
   className = '',
 }) => {
+  const { t } = useLanguage();
   const iconDimensions = {
     sm: 'w-8 h-8',
     md: 'w-10 h-10',
@@ -92,7 +94,7 @@ export const Logo: React.FC<LogoProps> = ({
           </div>
         {showTagline && (
           <span className="text-xs font-semibold text-earth-dark tracking-wide">
-            Smart Farming. Smarter Living.
+            {t('smartFarmingMainTitle')} {t('smarterLivingTitle')}
           </span>
         )}
       </div>

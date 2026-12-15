@@ -22,7 +22,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   selectedFarmId,
   selectedFieldId,
 }) => {
-  const { language } = useLanguage();
+  const { t, locale } = useLanguage();
   const [exporting, setExporting] = useState<'csv' | 'word' | 'print' | null>(null);
   const [lastExported, setLastExported] = useState<string | null>(null);
 
@@ -66,14 +66,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     setExporting('word');
     const html = `
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>FarmVeda Report</title>
+<html><head><meta charset="utf-8"><title>${t('reportsExportsTitle')}</title>
 <style>body{font-family:sans-serif;color:#333;}h1{color:#2E8B57;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:8px;text-align:left;}th{background:#f4f8f5;}</style></head>
 <body>
-<h1>FarmVeda Field Report</h1>
-<p><strong>Field:</strong> ${field?.name || 'All Fields'}</p>
-<p><strong>Farm:</strong> ${farm?.name || 'All Farms'}</p>
-<p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-<table><thead><tr><th>Date</th><th>Time</th><th>Moisture %</th><th>Temp C</th><th>Humidity %</th><th>Rainfall Mm</th><th>Irrigation</th></tr></thead><tbody>
+<h1>${t('reportsExportsTitle')}</h1>
+<p><strong>${t('reportFieldLabel')}:</strong> ${field?.name || t('allFields')}</p>
+<p><strong>${t('reportFarmLabel')}:</strong> ${farm?.name || t('allFarms')}</p>
+<p><strong>${t('reportGeneratedLabel')}:</strong> ${new Date().toLocaleString(locale)}</p>
+<table><thead><tr><th>${t('dateWordLabel')}</th><th>${t('activityTime')}</th><th>${t('soilMoisturePercent')}</th><th>${t('temperatureDegree')}</th><th>${t('humidityPercent')}</th><th>${t('rainAmountLabel')}</th><th>${t('irrigationColumnLabel')}</th></tr></thead><tbody>
 ${filteredReadings.map((r) => {
   const d = new Date(r.timestamp);
   return `<tr><td>${d.toISOString().split('T')[0]}</td><td>${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${r.moisturePercent}</td><td>${r.temperatureC}</td><td>${r.humidityPercent}</td><td>${r.rainfallMm}</td><td>${r.irrigationActive ? 'ON' : 'OFF'}</td></tr>`;
@@ -100,7 +100,7 @@ ${filteredReadings.map((r) => {
     if (!printWindow) return;
     printWindow.document.write(`
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>FarmVeda Report</title>
+<html><head><meta charset="utf-8"><title>${t('reportsExportsTitle')}</title>
 <style>
 body{font-family:sans-serif;color:#333;padding:20px;}
 h1{color:#2E8B57;margin-bottom:10px;}
@@ -111,15 +111,15 @@ th{background:#f4f8f5;color:#1a3a2e;}
 @media print{body{padding:0;} .no-print{display:none;}}
 </style></head>
 <body>
-<h1>FarmVeda Field Report</h1>
-<p class="sub"><strong>Field:</strong> ${field?.name || 'All Fields'} | <strong>Farm:</strong> ${farm?.name || 'All Farms'} | <strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-<table><thead><tr><th>Date</th><th>Time</th><th>Moisture %</th><th>Temp C</th><th>Humidity %</th><th>Rainfall Mm</th><th>Irrigation</th></tr></thead><tbody>
+<h1>${t('reportsExportsTitle')}</h1>
+<p class="sub"><strong>${t('reportFieldLabel')}:</strong> ${field?.name || t('allFields')} | <strong>${t('reportFarmLabel')}:</strong> ${farm?.name || t('allFarms')} | <strong>${t('reportGeneratedLabel')}:</strong> ${new Date().toLocaleString(locale)}</p>
+<table><thead><tr><th>${t('dateWordLabel')}</th><th>${t('activityTime')}</th><th>${t('soilMoisturePercent')}</th><th>${t('temperatureDegree')}</th><th>${t('humidityPercent')}</th><th>${t('rainAmountLabel')}</th><th>${t('irrigationColumnLabel')}</th></tr></thead><tbody>
 ${filteredReadings.map((r) => {
   const d = new Date(r.timestamp);
   return `<tr><td>${d.toISOString().split('T')[0]}</td><td>${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${r.moisturePercent}</td><td>${r.temperatureC}</td><td>${r.humidityPercent}</td><td>${r.rainfallMm}</td><td>${r.irrigationActive ? 'ON' : 'OFF'}</td></tr>`;
 }).join('')}
 </tbody></table>
-<button class="no-print" onclick="window.print()" style="padding:8px 16px;background:#2E8B57;color:#fff;border:none;border-radius:6px;cursor:pointer;">Print / Save as PDF</button>
+<button class="no-print" onclick="window.print()" style="padding:8px 16px;background:#2E8B57;color:#fff;border:none;border-radius:6px;cursor:pointer;">${t('printSavePdf')}</button>
 </body></html>`);
     printWindow.document.close();
     setTimeout(() => { setExporting(null); setLastExported(null); }, 2000);
@@ -138,10 +138,10 @@ ${filteredReadings.map((r) => {
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2">
             <FileText className="w-6 h-6 text-[#64D995]" />
-            <span>{language === 'hi' ? 'à¤°à¤¾à¤¸à¥€ à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤—à¥à¤¸' : language === 'kn' ? 'à²°à²¾à²¸à³à²¤à²¾à²ªà²®à³ à²¸à³†à²Ÿà³à²Ÿà²¿à²‚à²—à³â€Œà²—à²³à³' : 'Reports & Exports'}</span>
+            <span>{t('reportsExportsTitle')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-            Generate and export field reports in CSV, Word, or print-to-PDF formats.
+            {t('reportsSubtitlePlain')}
           </p>
         </div>
       </div>
@@ -149,19 +149,19 @@ ${filteredReadings.map((r) => {
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Readings</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('readingsWordLabel')}</p>
           <p className="text-2xl font-black text-[#F4F8F5] mt-1">{totalReadings}</p>
         </div>
         <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Avg Moisture</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('averageMoisture')}</p>
           <p className="text-2xl font-black text-[#64D995] mt-1">{avgMoisture}%</p>
         </div>
         <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Rainfall</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('rainfallWordLabel')}</p>
           <p className="text-2xl font-black text-[#F4B740] mt-1">{totalRainfall} mm</p>
         </div>
         <div className="bg-[#17332A] rounded-3xl p-5 border border-[#244D3F] shadow-xl">
-          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">Irrigations</p>
+          <p className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider">{t('irrigationsWordLabel')}</p>
           <p className="text-2xl font-black text-[#A9BDB1] mt-1">{irrigations}</p>
         </div>
       </div>
@@ -170,7 +170,7 @@ ${filteredReadings.map((r) => {
       <div className="bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
         <h3 className="font-extrabold text-base text-[#F4F8F5] mb-4 flex items-center gap-2">
           <File className="w-4 h-4 text-[#64D995]" />
-          <span>Export Report</span>
+          <span>{t('exportReportBtn')}</span>
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
@@ -212,7 +212,7 @@ ${filteredReadings.map((r) => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#64D995]" />
-            <span>Data Preview</span>
+            <span>{t('dataPreviewTitle')}</span>
           </h3>
           <span className="text-[10px] text-[#A9BDB1] font-bold">{totalReadings} records{filteredReadings.length !== readingsHistory.length ? ` (filtered)` : ''}</span>
         </div>
@@ -220,13 +220,13 @@ ${filteredReadings.map((r) => {
           <table className="w-full text-left text-[11px]">
             <thead>
               <tr className="text-[#A9BDB1] border-b border-[#244D3F]">
-                <th className="pb-2 font-bold text-[#F4F8F5]">Date</th>
-                <th className="pb-2 font-bold text-[#F4F8F5]">Time</th>
-                <th className="pb-2 font-bold text-[#F4F8F5]">Moisture %</th>
-                <th className="pb-2 font-bold text-[#F4F8F5]">Temp C</th>
-                <th className="pb-2 font-bold text-[#F4F8F5]">Humidity %</th>
-                <th className="pb-2 font-bold text-[#F4F8F5]">Rainfall Mm</th>
-                <th className="pb-2 font-bold text-[#F4F8F5]">Irrigation</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('dateWordLabel')}</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('activityTime')}</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('soilMoisturePercent')}</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('temperatureDegree')}</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('humidityPercent')}</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('rainAmountLabel')}</th>
+                <th className="pb-2 font-bold text-[#F4F8F5]">{t('irrigationColumnLabel')}</th>
               </tr>
             </thead>
             <tbody>
@@ -249,7 +249,7 @@ ${filteredReadings.map((r) => {
                 );
               })}
               {filteredReadings.length === 0 && (
-                <tr><td colSpan={7} className="py-4 text-center text-[#A9BDB1]">No data available for the selected field.</td></tr>
+                <tr><td colSpan={7} className="py-4 text-center text-[#A9BDB1]">{t('noReportData')}</td></tr>
               )}
               {filteredReadings.length > 10 && (
                 <tr><td colSpan={7} className="py-2 text-center text-[#A9BDB1]/70 text-[10px]">{filteredReadings.length - 10} more records…</td></tr>

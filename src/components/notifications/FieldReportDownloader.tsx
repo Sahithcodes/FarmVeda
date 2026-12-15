@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { apiClient } from '../../services/apiClient';
 import { FileText, Download, RefreshCw } from 'lucide-react';
 
 export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string }> = ({ farmId, fieldId }) => {
+  const { t } = useLanguage();
   const [format, setFormat] = useState<'csv' | 'pdf'>('csv');
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
@@ -24,7 +26,7 @@ export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      setError(err?.message || 'Failed to generate field report.');
+      setError(err?.message || t('fieldReportFailedText'));
     } finally {
       setGenerating(false);
     }
@@ -40,10 +42,10 @@ export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string
         <div>
           <h2 className="text-xl font-black text-[#F4F8F5] flex items-center gap-2">
             <FileText className="w-6 h-6 text-[#64D995]" />
-            Field Report
+            {t('fieldReportTitle')}
           </h2>
           <p className="text-xs text-[#A9BDB1] mt-1">
-            Download a downloadable field report (CSV or PDF) of recent sensor readings for analysis and seasonal review.
+            {t('fieldReportSubtitle')}
           </p>
         </div>
       </div>
@@ -56,7 +58,7 @@ export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <label className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider shrink-0">Format</label>
+          <label className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider shrink-0">{t('formatWordLabel')}</label>
           <select
             value={format}
             onChange={(e) => setFormat(e.target.value as 'csv' | 'pdf')}
@@ -67,7 +69,7 @@ export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string
           </select>
         </div>
         <div className="flex items-center gap-2 min-w-0">
-          <label className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider shrink-0">From</label>
+          <label className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider shrink-0">{t('fromWordLabel')}</label>
           <input
             type="date"
             value={fromDate}
@@ -76,7 +78,7 @@ export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string
           />
         </div>
         <div className="flex items-center gap-2 min-w-0">
-          <label className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider shrink-0">To</label>
+          <label className="text-[10px] font-bold text-[#A9BDB1] uppercase tracking-wider shrink-0">{t('toWordLabel')}</label>
           <input
             type="date"
             value={toDate}
@@ -92,7 +94,7 @@ export const FieldReportDownloader: React.FC<{ farmId?: string; fieldId?: string
         className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-bold text-white bg-[#2E8B57] hover:bg-[#1F6B41] transition-colors"
       >
         <Download className="w-4 h-4" />
-        Download {format.toUpperCase()} Report
+        {t('downloadReportText', undefined, { format: format.toUpperCase() })}
       </button>
     </section>
   );

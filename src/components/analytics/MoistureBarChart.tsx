@@ -22,7 +22,7 @@ export const MoistureBarChart: React.FC<MoistureBarChartProps> = ({
   readingsHistory,
   fieldName,
 }) => {
-  const { t, language } = useLanguage();
+  const { t, locale } = useLanguage();
 
   const dailyData = React.useMemo(() => {
     const byDay: Record<string, { moisture: number[]; rainfall: number[] }> = {};
@@ -38,7 +38,7 @@ export const MoistureBarChart: React.FC<MoistureBarChartProps> = ({
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now - i * 86400000);
       const dayKey = d.toISOString().split('T')[0];
-      const label = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      const label = d.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
       const dayData = byDay[dayKey];
       const avgMoisture = dayData?.moisture.length
         ? Math.round(dayData.moisture.reduce((a, b) => a + b, 0) / dayData.moisture.length)
@@ -59,15 +59,15 @@ export const MoistureBarChart: React.FC<MoistureBarChartProps> = ({
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[#F4F8F5] flex items-center gap-2">
             <Activity className="w-6 h-6 text-[#64D995]" />
-            <span>{language === 'hi' ? '7-दिन का नमी चार्ट' : language === 'kn' ? '7 ದಿನದಿ ஈರக்க%' : '7-Day Moisture Chart'}</span>
+            <span>{t('sevenDayMoistureChartTitle')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#A9BDB1] font-medium mt-0.5">
-            {fieldName ? `Daily average soil moisture for ${fieldName}` : 'Daily average soil moisture over the past 7 days'}
+            {fieldName ? t('dailyAvgMoistureFieldText', undefined, { field: fieldName }) : t('dailyAvgMoisture7DaysText')}
           </p>
         </div>
         {!hasData && (
           <span className="px-2 py-1 rounded text-[10px] font-bold text-[#A9BDB1] bg-[#10251F] border border-[#244D3F]">
-            No data available
+            {t('noDataAvailableLabel')}
           </span>
         )}
       </div>
@@ -76,7 +76,7 @@ export const MoistureBarChart: React.FC<MoistureBarChartProps> = ({
         <div className="h-72 w-full">
           {!hasData ? (
             <div className="h-full flex items-center justify-center text-sm text-[#A9BDB1]">
-              No moisture readings recorded for the past 7 days.
+              {t('noMoisture7DaysText')}
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -97,8 +97,8 @@ export const MoistureBarChart: React.FC<MoistureBarChartProps> = ({
                   formatter={(value: number) => `${value}%`}
                 />
                 <Legend verticalAlign="top" align="right" height={36} fill="#64D995" />
-                <Bar dataKey="moisture" fill="#64D995" radius={[4, 4, 0, 0]} opacity={0.9} />
-                <Bar dataKey="rainfall" fill="#F4B740" radius={[4, 4, 0, 0]} opacity={0.7} />
+                <Bar dataKey="moisture" name={t('soilMoisturePercent')} fill="#64D995" radius={[4, 4, 0, 0]} opacity={0.9} />
+                <Bar dataKey="rainfall" name={t('rainAmountLabel')} fill="#F4B740" radius={[4, 4, 0, 0]} opacity={0.7} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -106,11 +106,11 @@ export const MoistureBarChart: React.FC<MoistureBarChartProps> = ({
         <div className="flex items-center gap-4 text-xs text-[#A9BDB1] mt-3">
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#64D995] inline-block" />
-            <span>Moisture %</span>
+            <span>{t('soilMoisturePercent')}</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#F4B740] inline-block" />
-            <span>Rainfall mm</span>
+            <span>{t('rainAmountLabel')}</span>
           </span>
         </div>
       </div>

@@ -174,11 +174,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     {t('aiAssistantName')}
                   </h4>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4B740]/20 text-[#F4B740] border border-[#F4B740]/30">
-                    Voice Guidance
+                    {t('voiceGuidanceLabel')}
                   </span>
                 </div>
                 <p className="text-xs text-[#A9BDB1] mt-0.5">
-                  Voice assistance in English, Hindi, and Kannada for hands-free farm checks.
+                  {t('voiceAssistanceText')}
                 </p>
               </div>
             </div>
@@ -201,7 +201,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 {step}
               </span>
               <span className="text-xs font-bold text-[#A9BDB1] uppercase tracking-wider">
-                Step {step} of 6
+                {t('stepOfText', undefined, { n: step, total: 6 })}
               </span>
             </div>
             {step < 6 && (
@@ -209,7 +209,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 onClick={() => setStep(6)}
                 className="text-xs font-bold text-[#A9BDB1] hover:text-[#64D995] transition-colors cursor-pointer"
               >
-                {t('skip')} to Dashboard
+                {t('skipToDashboardText')}
               </button>
             )}
           </div>
@@ -225,7 +225,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
             <div className="grid grid-cols-1 gap-3 py-2">
               {[
-                { id: 'en', name: 'English', desc: 'Standard Agricultural English' },
+                { id: 'en', name: 'English', desc: t('langEnDescText') },
                 { id: 'hi', name: 'हिंदी (Hindi)', desc: 'भारतीय किसानों के लिए सरल हिंदी' },
                 { id: 'kn', name: 'ಕನ್ನಡ (Kannada)', desc: 'ಕರ್ನಾಟಕದ ರೈತರಿಗಾಗಿ ಸರಳ ಕನ್ನಡ' },
               ].map((item) => (
@@ -288,7 +288,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   type="text"
                   value={farmerName}
                   onChange={(e) => setFarmerName(e.target.value)}
-                  placeholder="e.g. Ramesh Patel"
+                  placeholder={t('fullNamePlaceholder')}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm font-semibold focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
                 />
                 <User className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -297,14 +297,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
-                Village / District
+                {t('villageDistrictLabel')}
               </label>
               <div className="relative">
                 <input
                   type="text"
                   value={villageName}
                   onChange={(e) => setVillageName(e.target.value)}
-                  placeholder="e.g. Mandya Rural, Karnataka"
+                  placeholder={`${t('exampleWordLabel')} Mandya Rural, Karnataka`}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm font-semibold focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
                 />
                 <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -347,7 +347,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   type="text"
                   value={farmName}
                   onChange={(e) => setFarmName(e.target.value)}
-                  placeholder="e.g. Annapurna Organic Farm"
+                  placeholder={`${t('exampleWordLabel')} Annapurna Organic Farm`}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm font-semibold focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
                 />
                 <Sprout className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -405,7 +405,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 type="text"
                 value={fieldName}
                 onChange={(e) => setFieldName(e.target.value)}
-                placeholder="e.g. North Paddy Block"
+                placeholder={`${t('exampleWordLabel')} North Paddy Block`}
                 className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm font-semibold focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
               />
             </div>
@@ -420,13 +420,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onChange={(e) => setCropType(e.target.value as any)}
                   className="w-full px-3 py-2.5 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold bg-[#0B1713] text-[#F4F8F5] focus:outline-none focus:border-[#64D995]"
                 >
-                  <option value="Rice" className="bg-[#10251F] text-[#F4F8F5]">🌾 Rice (Paddy)</option>
-                  <option value="Wheat" className="bg-[#10251F] text-[#F4F8F5]">🌿 Wheat</option>
-                  <option value="Cotton" className="bg-[#10251F] text-[#F4F8F5]">☁️ Cotton</option>
-                  <option value="Sugarcane" className="bg-[#10251F] text-[#F4F8F5]">🎋 Sugarcane</option>
-                  <option value="Maize" className="bg-[#10251F] text-[#F4F8F5]">🌽 Maize</option>
-                  <option value="Tomato" className="bg-[#10251F] text-[#F4F8F5]">🍅 Tomato</option>
-                  <option value="Groundnut" className="bg-[#10251F] text-[#F4F8F5]">🥜 Groundnut</option>
+                  <option value="Rice" className="bg-[#10251F] text-[#F4F8F5]">🌾 {t('cropRice')}</option>
+                  <option value="Wheat" className="bg-[#10251F] text-[#F4F8F5]">🌿 {t('cropWheat')}</option>
+                  <option value="Cotton" className="bg-[#10251F] text-[#F4F8F5]">☁️ {t('cropCotton')}</option>
+                  <option value="Sugarcane" className="bg-[#10251F] text-[#F4F8F5]">🎋 {t('cropSugarcane')}</option>
+                  <option value="Maize" className="bg-[#10251F] text-[#F4F8F5]">🌽 {t('cropMaize')}</option>
+                  <option value="Tomato" className="bg-[#10251F] text-[#F4F8F5]">🍅 {t('cropTomato')}</option>
+                  <option value="Groundnut" className="bg-[#10251F] text-[#F4F8F5]">🥜 {t('cropGroundnut')}</option>
                 </select>
               </div>
 
@@ -439,18 +439,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onChange={(e) => setSoilType(e.target.value as any)}
                   className="w-full px-3 py-2.5 rounded-2xl border border-[#244D3F] text-xs sm:text-sm font-semibold bg-[#0B1713] text-[#F4F8F5] focus:outline-none focus:border-[#64D995]"
                 >
-                  <option value="Clay" className="bg-[#10251F] text-[#F4F8F5]">Clay Soil</option>
-                  <option value="Loamy" className="bg-[#10251F] text-[#F4F8F5]">Loamy Soil</option>
-                  <option value="Black Soil" className="bg-[#10251F] text-[#F4F8F5]">Black Soil</option>
-                  <option value="Red Soil" className="bg-[#10251F] text-[#F4F8F5]">Red Soil</option>
-                  <option value="Sandy" className="bg-[#10251F] text-[#F4F8F5]">Sandy Soil</option>
+                  <option value="Clay" className="bg-[#10251F] text-[#F4F8F5]">{t('soilClay')}</option>
+                  <option value="Loamy" className="bg-[#10251F] text-[#F4F8F5]">{t('soilLoamy')}</option>
+                  <option value="Black Soil" className="bg-[#10251F] text-[#F4F8F5]">{t('soilBlack')}</option>
+                  <option value="Red Soil" className="bg-[#10251F] text-[#F4F8F5]">{t('soilRed')}</option>
+                  <option value="Sandy" className="bg-[#10251F] text-[#F4F8F5]">{t('soilSandy')}</option>
                 </select>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
-                Field Area ({t('acres')})
+                {t('fieldAreaText', undefined, { unit: t('acres') })}
               </label>
               <input
                 type="number"
@@ -498,10 +498,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 />
                 <div>
                   <span className="font-extrabold text-sm text-[#F4F8F5] block">
-                    Attach smart sensor node now
+                    {t('attachSensorNowText')}
                   </span>
                   <span className="text-xs text-[#A9BDB1]">
-                    Will simulate live telemetry and soil moisture graphs
+                    {t('sensorSimulateText')}
                   </span>
                 </div>
               </label>
@@ -510,14 +510,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             {attachSensor && (
               <div>
                 <label className="block text-xs font-bold text-[#A9BDB1] mb-1">
-                  Sensor Serial Code / ID
+                  {t('sensorSerialLabel')}
                 </label>
                 <div className="relative">
                   <input
                     type="text"
                     value={sensorCode}
                     onChange={(e) => setSensorCode(e.target.value)}
-                    placeholder="e.g. SN-PADDY-01"
+                    placeholder={`${t('exampleWordLabel')} SN-PADDY-01`}
                     className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] bg-[#0B1713]/80 text-[#F4F8F5] text-sm font-semibold focus:outline-none focus:border-[#64D995] placeholder-[#A9BDB1]/40"
                   />
                   <Radio className="w-4 h-4 text-[#64D995] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -562,20 +562,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
             <div className="bg-[#17332A] p-4 rounded-2xl border border-[#244D3F] text-left text-xs space-y-1.5 shadow-lg">
               <div className="flex justify-between">
-                <span className="text-[#A9BDB1] font-semibold">Farmer:</span>
+                <span className="text-[#A9BDB1] font-semibold">{t('farmerName')}:</span>
                 <span className="font-extrabold text-[#F4F8F5]">{farmerName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A9BDB1] font-semibold">Farm:</span>
+                <span className="text-[#A9BDB1] font-semibold">{t('farmLabel')}:</span>
                 <span className="font-extrabold text-[#F4F8F5]">{farmName} ({farmArea} {t('acres')})</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A9BDB1] font-semibold">First Field:</span>
+                <span className="text-[#A9BDB1] font-semibold">{t('firstFieldLabel')}:</span>
                 <span className="font-extrabold text-[#F4F8F5]">{fieldName} ({cropType})</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A9BDB1] font-semibold">Sensor Node:</span>
-                <span className="font-extrabold text-[#64D995]">{attachSensor ? sensorCode : 'None (Manual)'}</span>
+                <span className="text-[#A9BDB1] font-semibold">{t('sensorNodeWordLabel')}:</span>
+                <span className="font-extrabold text-[#64D995]">{attachSensor ? sensorCode : t('noneManualText')}</span>
               </div>
             </div>
 

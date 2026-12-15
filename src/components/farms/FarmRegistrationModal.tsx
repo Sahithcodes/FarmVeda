@@ -72,7 +72,7 @@ export const FarmRegistrationModal: React.FC<FarmRegistrationModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="e.g. Kaveri Organic Estate"
+              placeholder={`${t('exampleWordLabel')} Kaveri Organic Estate`}
               className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
             />
           </div>
@@ -87,7 +87,7 @@ export const FarmRegistrationModal: React.FC<FarmRegistrationModalProps> = ({
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
                 required
-                placeholder="Farmer Full Name"
+                placeholder={t('farmerFullNamePlaceholder')}
                 className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
               />
               <User className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -105,7 +105,7 @@ export const FarmRegistrationModal: React.FC<FarmRegistrationModalProps> = ({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   required
-                  placeholder="Village, District"
+                  placeholder={t('villageDistrictPlaceholder')}
                   className="w-full px-4 py-3 rounded-2xl border border-[#244D3F] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#64D995] bg-[#0B1713]/80 text-[#F4F8F5] placeholder-[#A9BDB1]/50"
                 />
                 <MapPin className="w-4 h-4 text-[#A9BDB1] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />

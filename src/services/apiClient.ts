@@ -97,6 +97,12 @@ export const apiClient = {
     this.setAccessToken(result.access_token, result.refresh_token, true);
     return result;
   },
+  async getMe(signal?: AbortSignal) {
+    return this.request<{ id: string; full_name: string; email: string; mobile_number?: string | null; preferred_language?: string }>("/auth/me", {}, signal);
+  },
+  async updateMe(data: { mobile_number?: string; full_name?: string; preferred_language?: string }, signal?: AbortSignal) {
+    return this.request<{ id: string; full_name: string; email: string; mobile_number?: string | null; preferred_language?: string }>("/auth/me", { method: "PATCH", body: JSON.stringify(data) }, signal);
+  },
   async logout() {
     try {
       if (authToken()) await this.request("/auth/logout", { method: "POST" });
@@ -129,7 +135,15 @@ export const apiClient = {
       wilting_point: number;
       field_capacity: number;
       available_water_pct: number | null;
+      recommendation_source?: string | null;
+      last_reading_at?: string | null;
+      last_reading_age_hours?: number | null;
+      data_source?: string | null;
+      stale?: boolean;
     }>(`/farms/${farmId}/fields/${fieldId}/irrigation-recommendation`, {}, signal);
+  },
+  async getIrrigationRecommendation(farmId: string, fieldId: string, signal?: AbortSignal) {
+    return this.getFieldIrrigationRecommendation(farmId, fieldId, signal);
   },
   async getFarmIrrigationRecommendations(farmId: string, signal?: AbortSignal) {
     return this.request<{
@@ -522,6 +536,9 @@ export const apiClient = {
   },
   async listNotificationDeliveries(notificationId: string, signal?: AbortSignal) {
     return this.request<Array<{ id: string; notification_id: string; channel: string; status: string; provider_message_id: string | null; error: string | null; attempts: number; created_at: string; updated_at: string }>>(`/api/v1/notifications/${encodeURIComponent(notificationId)}/deliveries`, {}, signal);
+  },
+  async checkSmsDeliveryStatus(deliveryId: string, signal?: AbortSignal) {
+    return this.request<{ delivery_id: string; status: string; provider_message_id: string | null; twilio_status?: string; twilio_error_code?: string | null; twilio_error_message?: string | null; date_sent?: string | null; date_updated?: string | null; error?: string }>(`/api/v1/notifications/deliveries/${encodeURIComponent(deliveryId)}/sms-status`, {}, signal);
   },
   async evaluateFieldAlerts(farmId: string, fieldId: string, signal?: AbortSignal) {
     return this.request<{ field_id: string; alerts_triggered: string[]; conditions_checked: string[]; errors: string[] }>(`/farms/${encodeURIComponent(farmId)}/fields/${encodeURIComponent(fieldId)}/alerts/evaluate`, { method: "POST" }, signal);

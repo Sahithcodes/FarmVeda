@@ -1,5 +1,7 @@
 ﻿import React, { useMemo } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { localizedActivity } from '../../i18n/seedText';
+import { TranslationKey } from '../../i18n/translations';
 import { DailyActivity, Field } from '../../types';
 import { ChevronRight, Clock, CheckCircle2, AlertTriangle, Droplets, Sun, CloudRain, Sprout, Wrench, MoreHorizontal, MapPin, Plus } from 'lucide-react';
 
@@ -38,13 +40,13 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
   const getStatusConfig = (status: string) => {
     switch (status) {
       case 'completed':
-        return { bg: 'bg-[#e4ebe1]', text: 'text-[#347b4c]', border: 'border-[#e4ebe1]', icon: CheckCircle2, label: 'Completed' };
+        return { bg: 'bg-[#e4ebe1]', text: 'text-[#347b4c]', border: 'border-[#e4ebe1]', icon: CheckCircle2, labelKey: 'completedWordLabel' as TranslationKey };
       case 'upcoming':
-        return { bg: 'bg-[#fef3c7]', text: 'text-[#F4B740]', border: 'border-[#fef3c7]', icon: Clock, label: 'Upcoming' };
+        return { bg: 'bg-[#fef3c7]', text: 'text-[#F4B740]', border: 'border-[#fef3c7]', icon: Clock, labelKey: 'taskUpcoming' as TranslationKey };
       case 'missed':
-        return { bg: 'bg-[#fef2f2]', text: 'text-[#e5533b]', border: 'border-[#fef2f2]', icon: AlertTriangle, label: 'Missed' };
+        return { bg: 'bg-[#fef2f2]', text: 'text-[#e5533b]', border: 'border-[#fef2f2]', icon: AlertTriangle, labelKey: 'missedWordLabel' as TranslationKey };
       default:
-        return { bg: 'bg-[#f7f6f0]', text: 'text-[#917953]', border: 'border-[#d9ddd4]', icon: Clock, label: 'Scheduled' };
+        return { bg: 'bg-[#f7f6f0]', text: 'text-[#917953]', border: 'border-[#d9ddd4]', icon: Clock, labelKey: 'scheduledWordLabel' as TranslationKey };
     }
   };
 
@@ -65,8 +67,8 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="card-title">Today's Schedule</h3>
-              <p className="card-subtitle">No activities scheduled</p>
+              <h3 className="card-title">{t('todaysSchedule')}</h3>
+              <p className="card-subtitle">{t('noActivitiesScheduled')}</p>
             </div>
           </div>
         </div>
@@ -74,16 +76,16 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
           <div className="empty-state-icon bg-[#f4b740]/15 text-[#F4B740]">
             <Clock className="w-8 h-8" />
           </div>
-          <p className="empty-state-title">No Activities Today</p>
+          <p className="empty-state-title">{t('noActivitiesToday')}</p>
           <p className="empty-state-message">
-            Add tasks to your farm schedule to stay organized.
+            {t('addTasksHint')}
           </p>
           <button
             onClick={() => onNavigateTab('schedule')}
             className="empty-state-action"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
-            <span>Add New Task</span>
+            <span>{t('addNewTask')}</span>
           </button>
         </div>
       </div>
@@ -98,7 +100,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
             <Clock className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="card-title">Today's Schedule</h3>
+            <h3 className="card-title">{t('todaysSchedule')}</h3>
             <p className="card-subtitle">
               {activities.length} {activities.length === 1 ? 'activity' : 'activities'} planned
             </p>
@@ -108,7 +110,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
           onClick={() => onNavigateTab('schedule')}
           className="text-xs font-bold text-[#347b4c] hover:text-[#183d2b] flex items-center gap-1"
         >
-          <span>View All</span>
+          <span>{t('viewAllLabel')}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -116,6 +118,13 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
       <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
         {sortedActivities.map((activity, index) => {
           const statusConfig = getStatusConfig(activity.status);
+          const activityText = localizedActivity(activity, t);
+          const categoryLabelKey: Record<string, TranslationKey> = {
+            monitoring: 'categoryMonitoringLabel',
+            irrigation: 'categoryIrrigationLabel',
+            weather: 'categoryWeatherLabel',
+            fieldwork: 'categoryFieldworkLabel',
+          };
           const StatusIcon = statusConfig.icon;
           const isLast = index === sortedActivities.length - 1;
 
@@ -131,7 +140,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
                 <div className={'flex items-center justify-center w-8 h-8 rounded-xl ' + statusConfig.bg + ' ' + statusConfig.text + ' ' + statusConfig.border + ' flex-shrink-0'}>
                   <statusConfig.icon className="w-4 h-4" />
                 </div>
-                <span className={'text-[10px] font-bold mt-1 ' + statusConfig.text}>{statusConfig.label}</span>
+                <span className={'text-[10px] font-bold mt-1 ' + statusConfig.text}>{t(statusConfig.labelKey)}</span>
               </div>
 
               {/* Activity Content */}
@@ -139,14 +148,14 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-bold text-sm text-[#202a23] truncate">{activity.title}</span>
+                      <span className="font-bold text-sm text-[#202a23] truncate">{activityText.title}</span>
                       <span className={'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ' +
                         (activity.status === 'completed' ? 'bg-[#e4ebe1] text-[#347b4c]' : activity.status === 'upcoming' ? 'bg-[#fef3c7] text-[#F4B740]' : 'bg-[#fef2f2] text-[#e5533b]')
                       }>
-                        {activity.category}
+                        {categoryLabelKey[activity.category] ? t(categoryLabelKey[activity.category]) : activity.category}
                       </span>
                     </div>
-                    <p className="text-xs text-[#917953] truncate">{activity.description}</p>
+                    <p className="text-xs text-[#917953] truncate">{activityText.description}</p>
                     <div className="flex items-center gap-3 mt-2 text-[10px] text-[#917953]">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
@@ -155,7 +164,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
                       {activity.fieldId && (
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3 h-3" />
-                          <span className="truncate max-w-[120px]">Field</span>
+                          <span className="truncate max-w-[120px]">{t('fieldLabel')}</span>
                         </span>
                       )}
                     </div>
@@ -165,12 +174,12 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
                       <button
                         onClick={(e) => { e.stopPropagation(); onUpdateActivity({ ...activity, status: 'completed' }); }}
                         className="p-1.5 rounded-xl bg-[#347b4c] text-white hover:bg-[#2E8B57] transition-colors cursor-pointer"
-                        title="Mark Complete"
+                        title={t('markCompleteTitle')}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button className="p-1.5 rounded-xl text-[#917953] hover:bg-[#f7f6f0] hover:text-[#202a23] transition-colors cursor-pointer" title="More options">
+                    <button className="p-1.5 rounded-xl text-[#917953] hover:bg-[#f7f6f0] hover:text-[#202a23] transition-colors cursor-pointer" title={t('moreOptionsLabel')}>
                       <MoreHorizontal className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -192,7 +201,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
           onClick={() => onNavigateTab('schedule')}
           className="text-sm font-bold text-[#347b4c] hover:text-[#183d2b] flex items-center gap-1 mx-auto"
         >
-          <span>View Full Schedule</span>
+          <span>{t('viewFullSchedule')}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>

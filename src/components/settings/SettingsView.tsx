@@ -56,7 +56,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       URL.revokeObjectURL(url);
       showNotification(t('dataExportSuccess'));
     } catch (err) {
-      alert('Export failed: ' + err);
+      alert(t('exportFailedLabel') + ' ' + err);
     }
   };
 
@@ -73,7 +73,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           showNotification(t('dataImportSuccess'));
           onDataResetOrCleared();
         } else {
-          alert('Failed to import data. Please check JSON format.');
+          alert(t('importFailedLabel'));
         }
       }
     };
@@ -131,10 +131,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
         <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2 mb-2">
           <Globe className="w-5 h-5 text-[#64D995]" />
-          <span>Language Preferences</span>
+          <span>{t('languagePreferencesTitle')}</span>
         </h3>
         <p className="text-xs text-[#A9BDB1] mb-4">
-          Choose your application display language and voice speech dialect
+          {t('chooseLanguageDesc')}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -168,7 +168,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <span>{t('voiceSettings')}</span>
         </h3>
         <p className="text-xs text-[#A9BDB1] mb-4">
-          Tune SpeechSynthesis audio response pitch and playback rate
+          {t('voiceTuneDesc')}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -187,9 +187,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="w-full h-2.5 bg-[#0B1713] rounded-lg appearance-none cursor-pointer accent-[#64D995] border border-[#244D3F]"
             />
             <div className="flex justify-between text-[10px] text-[#A9BDB1]/70 mt-1">
-              <span>Slower</span>
-              <span>Default (0.95x)</span>
-              <span>Faster</span>
+              <span>{t('slowerLabel')}</span>
+              <span>{t('defaultWordLabel')} (0.95x)</span>
+              <span>{t('fasterLabel')}</span>
             </div>
           </div>
 
@@ -208,9 +208,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="w-full h-2.5 bg-[#0B1713] rounded-lg appearance-none cursor-pointer accent-[#64D995] border border-[#244D3F]"
             />
             <div className="flex justify-between text-[10px] text-[#A9BDB1]/70 mt-1">
-              <span>Deep</span>
-              <span>Default (1.0x)</span>
-              <span>High</span>
+              <span>{t('deepLabel')}</span>
+              <span>{t('defaultWordLabel')} (1.0x)</span>
+              <span>{t('highPitchLabel')}</span>
             </div>
           </div>
         </div>
@@ -277,22 +277,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Re-run Onboarding */}
         <div className="mt-4 pt-4 border-t border-[#244D3F]/70 flex items-center justify-between">
           <span className="text-xs text-[#A9BDB1] font-semibold">
-            Want to reconfigure farm welcome setup?
+            {t('wantReconfigure')}
           </span>
           <button
             onClick={onOpenOnboarding}
             className="text-xs font-bold text-[#64D995] hover:underline cursor-pointer"
           >
-            Launch Onboarding Wizard
+            {t('launchOnboarding')}
           </button>
         </div>
       </div>
 
-      {/* 4. Extended Settings */}
+      {/* 4. {t('extendedSettingsTitle')} */}
       <div className="fv-dark-surface bg-[#17332A] rounded-3xl p-6 shadow-xl border border-[#244D3F]">
         <h3 className="font-extrabold text-base text-[#F4F8F5] flex items-center gap-2 mb-4">
           <ShieldAlert className="w-5 h-5 text-[#64D995]" />
-          <span>Extended Settings</span>
+          <span>{t('extendedSettingsTitle')}</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -300,17 +300,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="bg-[#10251F]/50 rounded-2xl p-5 border border-[#244D3F]/50">
             <div className="flex items-start justify-between mb-3">
               <div>
-                <div className="text-sm font-bold text-[#F4F8F5]">Auto-Backup</div>
-                <div className="text-[10px] text-[#A9BDB1] mt-1">Automatically back up farm data to local storage daily</div>
+                <div className="text-sm font-bold text-[#F4F8F5]">{t('autoBackup')}</div>
+                <div className="text-[10px] text-[#A9BDB1] mt-1">{t('autoBackupDesc')}</div>
               </div>
-              <button className="p-1.5 rounded text-[#64D995] hover:bg-[#17332A] transition-colors" title="Enable">
+              <button className="p-1.5 rounded text-[#64D995] hover:bg-[#17332A] transition-colors" title={t('enableWordLabel')}>
                 <Clock className="w-4 h-4" />
               </button>
             </div>
             <div className="text-xs text-[#A9BDB1]/70 space-y-1">
-              <div>• Last backup: <span className="text-[#F4F8F5]">Never</span></div>
-              <div>• Next backup: <span className="text-[#F4F8F5]">Tomorrow 02:00</span></div>
-              <div>• Retention: <span className="text-[#F4F8F5]">30 days</span></div>
+              <div>• {t('lastBackupLabel')}: <span className="text-[#F4F8F5]">{t('neverLabel')}</span></div>
+              <div>• {t('nextBackupLabel')}: <span className="text-[#F4F8F5]">{t('nextBackupTomorrow')}</span></div>
+              <div>• {t('retentionLabel')}: <span className="text-[#F4F8F5]">{t('days30Label')}</span></div>
             </div>
           </div>
 
@@ -318,15 +318,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="bg-[#10251F]/50 rounded-2xl p-5 border border-[#244D3F]/50">
             <div className="flex items-start justify-between mb-3">
               <div>
-                <div className="text-sm font-bold text-[#F4F8F5]">Offline Storage</div>
-                <div className="text-[10px] text-[#A9BDB1] mt-1">IndexedDB quota and cached data usage</div>
+                <div className="text-sm font-bold text-[#F4F8F5]">{t('offlineStorageTitle')}</div>
+                <div className="text-[10px] text-[#A9BDB1] mt-1">{t('offlineStorageDesc')}</div>
               </div>
               <HardDrive className="w-4 h-4 text-[#64D995]" />
             </div>
             <div className="text-xs text-[#A9BDB1]/70 space-y-1">
-              <div>• Used: <span className="text-[#F4F8F5]">0 B</span></div>
-              <div>• Available: <span className="text-[#F4F8F5]">Unlimited</span></div>
-              <div>• Cache TTL: <span className="text-[#F4F8F5]">24 hours</span></div>
+              <div>• {t('usedLabel')}: <span className="text-[#F4F8F5]">0 B</span></div>
+              <div>• {t('availableLabel')}: <span className="text-[#F4F8F5]">{t('unlimitedLabel')}</span></div>
+              <div>• {t('cacheTtlLabel')}: <span className="text-[#F4F8F5]">{t('cacheTtlValue')}</span></div>
             </div>
           </div>
         </div>
@@ -334,7 +334,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="mt-6 pt-6 border-t border-[#244D3F]/50 space-y-3">
           <div className="flex items-center justify-between bg-[#10251F]/30 rounded-xl p-4 border border-[#244D3F]/40">
             <div>
-              <div className="text-xs font-bold text-[#F4F8F5]">App Version</div>
+              <div className="text-xs font-bold text-[#F4F8F5]">{t('appVersionLabel')}</div>
               <div className="text-[10px] text-[#A9BDB1]">FarmVeda v1.0.0</div>
             </div>
             <Info className="w-4 h-4 text-[#A9BDB1]" />
@@ -342,7 +342,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="flex items-center justify-between bg-[#10251F]/30 rounded-xl p-4 border border-[#244D3F]/40">
             <div>
-              <div className="text-xs font-bold text-[#F4F8F5]">API Base URL</div>
+              <div className="text-xs font-bold text-[#F4F8F5]">{t('apiBaseUrlLabel')}</div>
               <div className="text-[10px] text-[#A9BDB1]">http://localhost:8000</div>
             </div>
             <Info className="w-4 h-4 text-[#A9BDB1]" />
@@ -350,8 +350,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="flex items-center justify-between bg-[#10251F]/30 rounded-xl p-4 border border-[#244D3F]/40">
             <div>
-              <div className="text-xs font-bold text-[#F4F8F5]">ML Models</div>
-              <div className="text-[10px] text-[#A9BDB1]">Crop yield + moisture prediction</div>
+              <div className="text-xs font-bold text-[#F4F8F5]">{t('mlModelsLabel')}</div>
+              <div className="text-[10px] text-[#A9BDB1]">{t('mlModelsDesc')}</div>
             </div>
             <Info className="w-4 h-4 text-[#A9BDB1]" />
           </div>

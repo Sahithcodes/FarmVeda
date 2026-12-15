@@ -62,7 +62,7 @@ export const SensorList: React.FC<SensorListProps> = ({
   onSimulatePulse,
   backendMode = false,
 }) => {
-  const { t, language } = useLanguage();
+  const { t, locale } = useLanguage();
 
   const [activeTabSection, setActiveTabSection] = useState<'sensors' | 'input'>('sensors');
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
@@ -104,10 +104,10 @@ export const SensorList: React.FC<SensorListProps> = ({
             onClick={handlePulse}
             disabled={isPulsing}
             className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#17332A] hover:bg-[#1D4033] text-[#F4F8F5] border border-[#244D3F] font-bold text-xs sm:text-sm transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
-            title="Simulate IoT Hardware Data Stream"
+            title={t('simulateStreamTitle')}
           >
             <RefreshCw className={`w-4 h-4 text-[#64D995] ${isPulsing ? 'animate-spin' : ''}`} />
-            <span>{isPulsing ? 'Receiving...' : 'Simulate Ping'}</span>
+            <span>{isPulsing ? t('receivingWordLabel') : t('simulatePingLabel')}</span>
           </button>
 
           {/* + Register New Sensor Button */}
@@ -210,10 +210,10 @@ export const SensorList: React.FC<SensorListProps> = ({
               </div>
               <div>
                 <h4 className="font-extrabold text-sm text-[#F4F8F5]">
-                  Have physical gauge or soil meter readings?
+                  {t('gaugeReadingsTitle')}
                 </h4>
                 <p className="text-xs text-[#A9BDB1]">
-                  Record manual readings anytime into local storage to update dashboard analytics.
+                  {t('gaugeReadingsText')}
                 </p>
               </div>
             </div>
@@ -309,7 +309,7 @@ export const SensorList: React.FC<SensorListProps> = ({
                             </span>
                           </div>
                           <p className="text-xs text-[#A9BDB1] font-bold mt-0.5">
-                            {sensor.sensorName || 'Sensor Node'} •{' '}
+                            {sensor.sensorName || t('sensorNodeFallbackLabel')} •{' '}
                             <span className="text-[#64D995]">
                               {sensor.sensorType || 'Soil Moisture Sensor'}
                             </span>
@@ -338,7 +338,7 @@ export const SensorList: React.FC<SensorListProps> = ({
                         <button
                           onClick={() => setDetailModalSensor(sensor)}
                           className="p-1.5 rounded-xl text-[#A9BDB1] hover:bg-[#10251F] hover:text-[#F4F8F5] transition-colors cursor-pointer"
-                          title="View Details"
+                          title={t('viewDetailsTitle')}
                         >
                           <Eye className="w-4 h-4" />
                         </button>
@@ -371,14 +371,14 @@ export const SensorList: React.FC<SensorListProps> = ({
                     {/* Associated Field Tag */}
                     <div className="my-3 text-xs text-[#A9BDB1] font-semibold flex items-center justify-between">
                       <span>
-                        Field:{' '}
+                        {t('reportFieldLabel')}:{' '}
                         <span className="font-extrabold text-[#F4F8F5]">
-                          {field?.name || field?.fieldName || 'Unassigned Field'}
+                          {field?.name || field?.fieldName || t('unassignedFieldLabel')}
                         </span>{' '}
-                        ({field?.cropType || 'Crop'})
+                        ({field?.cropType || t('cropFallbackLabel')})
                       </span>
                       <span className="font-bold text-[#A9BDB1]">
-                        Farm: {farm?.name || farm?.farmName || 'Farm'}
+                        {t('farmLabel')}: {farm?.name || farm?.farmName || t('farmFallbackLabel')}
                       </span>
                     </div>
 
@@ -387,7 +387,7 @@ export const SensorList: React.FC<SensorListProps> = ({
                       <div className="bg-[#10251F] p-2.5 rounded-2xl text-center border border-[#244D3F]/60">
                         <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-[#A9BDB1] mb-0.5">
                           <Droplets className="w-3 h-3 text-[#64D995]" />
-                          <span>Moisture</span>
+                          <span>{t('moistureWordLabel')}</span>
                         </div>
                         <span className="text-lg sm:text-xl font-black text-[#F4F8F5]">
                           {sensorMoisture == null ? '—' : `${sensorMoisture}%`}
@@ -397,7 +397,7 @@ export const SensorList: React.FC<SensorListProps> = ({
                       <div className="bg-[#10251F] p-2.5 rounded-2xl text-center border border-[#244D3F]/60">
                         <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-[#A9BDB1] mb-0.5">
                           <Thermometer className="w-3 h-3 text-[#F4B740]" />
-                          <span>Temp</span>
+                          <span>{t('tempWordLabel')}</span>
                         </div>
                         <span className="text-lg sm:text-xl font-black text-[#F4F8F5]">
                           {sensorTemp == null ? '—' : `${sensorTemp}°C`}
@@ -407,7 +407,7 @@ export const SensorList: React.FC<SensorListProps> = ({
                       <div className="bg-[#10251F] p-2.5 rounded-2xl text-center border border-[#244D3F]/60">
                         <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-[#A9BDB1] mb-0.5">
                           <Waves className="w-3 h-3 text-sky-400" />
-                          <span>Humidity</span>
+                          <span>{t('humidityWordLabel')}</span>
                         </div>
                         <span className="text-lg sm:text-xl font-black text-[#F4F8F5]">
                           {sensorHum == null ? '—' : `${sensorHum}%`}
@@ -420,14 +420,14 @@ export const SensorList: React.FC<SensorListProps> = ({
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-[#A9BDB1]" />
                         <span>
-                          {!isOnline ? 'Offline' : backendMode ? (sensorReading ? `Updated: ${new Date(sensorReading.timestamp).toLocaleString()}` : 'No backend reading yet') : 'Last updated: Just now (Local)'}
+                          {!isOnline ? t('offlineWordLabel') : backendMode ? (sensorReading ? t('updatedAtText', undefined, { when: new Date(sensorReading.timestamp).toLocaleString(locale) }) : t('noBackendReadingText')) : t('lastUpdatedJustNowText')}
                         </span>
                       </span>
                       <span className="font-bold text-[#64D995]">
-                        {backendMode ? 'Battery unavailable' : `${sensor.batteryLevel}% battery`}
+                        {backendMode ? t('batteryUnavailableText') : t('batteryPercentText', undefined, { n: sensor.batteryLevel })}
                       </span>
                     </div>
-                    {backendMode && sensorReading?.source && <p className="text-[10px] text-[#F4B740] mt-2">Reading source: {sensorReading.source === 'synthetic_demo' ? 'Synthetic demo data' : sensorReading.source}</p>}
+                    {backendMode && sensorReading?.source && <p className="text-[10px] text-[#F4B740] mt-2">{t('readingSourceLineText', undefined, { source: sensorReading.source === 'synthetic_demo' ? t('syntheticDemoDataText') : sensorReading.source })}</p>}
                   </div>
                 );
               })
@@ -484,29 +484,29 @@ export const SensorList: React.FC<SensorListProps> = ({
 
             <div className="space-y-2 text-xs text-[#F4F8F5]">
               <div className="flex justify-between py-1.5 border-b border-[#244D3F]/50">
-                <span className="text-[#A9BDB1]">Sensor Type:</span>
-                <span className="font-bold text-[#F4F8F5]">{detailModalSensor.sensorType || 'Soil Moisture Sensor'}</span>
+                <span className="text-[#A9BDB1]">{t('sensorType')}:</span>
+                <span className="font-bold text-[#F4F8F5]">{detailModalSensor.sensorType || t('sensorSoilMoisture')}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-[#244D3F]/50">
-                <span className="text-[#A9BDB1]">Associated Field:</span>
+                <span className="text-[#A9BDB1]">{t('associatedFieldLabel')}:</span>
                 <span className="font-bold text-[#64D995]">
-                  {fields.find((f) => f.id === detailModalSensor.fieldId)?.name || 'Unassigned'}
+                  {fields.find((f) => f.id === detailModalSensor.fieldId)?.name || t('unassignedLabel')}
                 </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-[#244D3F]/50">
-                <span className="text-[#A9BDB1]">Installation Date:</span>
+                <span className="text-[#A9BDB1]">{t('installationDate')}:</span>
                 <span className="font-bold text-[#F4F8F5]">{detailModalSensor.installedDate || detailModalSensor.installationDate}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-[#244D3F]/50">
-                <span className="text-[#A9BDB1]">Location / Depth:</span>
-                <span className="font-bold text-[#F4F8F5]">{detailModalSensor.installationLocation || 'Root Zone, 15cm'}</span>
+                <span className="text-[#A9BDB1]">{t('locationDepthLabel')}:</span>
+                <span className="font-bold text-[#F4F8F5]">{detailModalSensor.installationLocation || t('rootZoneFallbackText')}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-[#244D3F]/50">
-                <span className="text-[#A9BDB1]">Status:</span>
+                <span className="text-[#A9BDB1]">{t('statusLabel')}:</span>
                 <span className="font-bold text-[#64D995] uppercase">{detailModalSensor.status}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#A9BDB1]">Battery Level:</span>
+                <span className="text-[#A9BDB1]">{t('batteryLevelLabel')}:</span>
                 <span className="font-bold text-[#64D995]">{detailModalSensor.batteryLevel}%</span>
               </div>
             </div>
@@ -516,7 +516,7 @@ export const SensorList: React.FC<SensorListProps> = ({
                 onClick={() => setDetailModalSensor(null)}
                 className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#1F6B41] text-white font-bold text-xs cursor-pointer shadow-md"
               >
-                Close
+                {t('closeWordLabel')}
               </button>
             </div>
           </div>
